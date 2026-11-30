@@ -40,19 +40,25 @@ a { color: inherit; }
   align-items: center; justify-content: space-between; gap: 12px;
   padding-top: max(11px, env(safe-area-inset-top));
 }
-.brand { display: inline-flex; flex: none; gap: 5px; align-items: center; text-decoration: none; }
-.brand-latin { width: 49px; height: 38px; }
-.brand-arabic { width: 54px; height: 24px; transform: rotate(-3deg); }
+.brand { display: block; flex: none; text-decoration: none; }
+.brand img { width: 49px; height: 38px; }
 .micro { font-size: .625rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; }
 
 .hero { position: relative; background: var(--orange); color: var(--cream); overflow: hidden; }
 .hero-logo { width: 77%; aspect-ratio: 615 / 325; height: auto; margin: 0 auto 4px; }
-.hero-stickers {
-  height: clamp(65px, 17vw, 93px); display: flex; justify-content: space-between; align-items: center;
-  padding: 0 7px 4px 22%; position: relative;
+.ride-track {
+  height: clamp(65px, 17vw, 93px); position: relative;
+  --rider-inset: 8px;
+  --rider-width: clamp(79px, 25vw, 108px);
+  /* The front tire is 34 SVG units above the rear tire in the supplied art. */
+  --rolling-angle: 9.6deg;
+  --wheelie-angle: -7deg;
 }
-.story-sticker { width: 45%; max-height: 93%; object-position: left center; transform: rotate(-4deg); }
-.rider-sticker { width: 36%; max-height: 105%; object-position: right bottom; transform: rotate(-7deg); align-self: end; }
+.ride-progress { position: absolute; inset: 0; }
+.rider-sticker {
+  position: absolute; right: var(--rider-inset); bottom: 6px; width: var(--rider-width); height: auto;
+  transform-origin: 28.3% 99.3%; transform: rotate(var(--wheelie-angle));
+}
 .hero-dash {
   height: 9px; margin: -4px -8px 0; transform: rotate(-2deg); position: relative;
   background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 17px);
@@ -61,6 +67,12 @@ a { color: inherit; }
 
 .registration-form, .login-card form { display: grid; gap: 16px; padding: 23px 23px 13px; }
 .intro h1, .ticket-intro h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2rem); font-weight: 900; line-height: 1.3; }
+.intro-heading {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(73px, 29%, 112px);
+  gap: 9px; align-items: center;
+}
+.intro-heading h1 { font-size: clamp(1.3rem, 6.1vw, 1.9rem); }
+.story-sticker { width: 100%; height: auto; transform: rotate(-4deg); }
 .intro p, .ticket-intro p { margin: 8px 0 3px; color: var(--muted); font-size: .875rem; line-height: 1.65; }
 .field { display: grid; gap: 7px; }
 .field label { font-size: .875rem; font-weight: 800; }
@@ -264,12 +276,13 @@ a { color: inherit; }
 .motion-enter .top { animation: slide-down .45s both; }
 .motion-enter .hero-logo { animation: hero-stamp .7s .08s cubic-bezier(.16, 1.25, .3, 1) both; }
 .motion-enter .story-sticker { animation: sticker-pop .55s .32s cubic-bezier(.16, 1.4, .3, 1) both; }
-.motion-enter .rider-sticker { animation: rider-enter .76s .05s cubic-bezier(.16, 1, .3, 1) both; }
+.motion-enter .ride-progress { animation: ride-across 1.5s .12s both; }
+.motion-enter .rider-sticker { animation: rider-wheelie .32s 1.62s cubic-bezier(.16, 1, .3, 1) both; }
 .motion-enter .hero-dash { animation: dash-slide .55s .3s both; }
 .motion-enter .registration-form .intro > *, .motion-enter .registration-form > :is(.field, .cta, .demo-note) {
   animation: rise .55s cubic-bezier(.2, .8, .2, 1) both;
 }
-.motion-enter .registration-form h1 { animation-delay: .26s; }
+.motion-enter .registration-form .intro-heading { animation-delay: .26s; }
 .motion-enter .registration-form .intro p { animation-delay: .33s; }
 .motion-enter .registration-form .field:nth-child(2) { animation-delay: .4s; }
 .motion-enter .registration-form .field:nth-child(3) { animation-delay: .47s; }
@@ -338,7 +351,15 @@ a { color: inherit; }
 @keyframes rise { from { opacity: 0; transform: translateY(19px); } to { opacity: 1; transform: none; } }
 @keyframes hero-stamp { from { opacity: 0; transform: scale(.65) rotate(-12deg); } to { opacity: 1; transform: none; } }
 @keyframes sticker-pop { from { opacity: 0; transform: scale(.45) rotate(18deg); } to { opacity: 1; transform: rotate(-4deg); } }
-@keyframes rider-enter { from { opacity: 0; transform: translateX(135px) rotate(10deg); } to { opacity: 1; transform: rotate(-7deg); } }
+@keyframes ride-across {
+  from { transform: translateX(calc(-100% + var(--rider-inset))); animation-timing-function: linear; }
+  82% { transform: translateX(-18px); animation-timing-function: cubic-bezier(.25, .55, .45, 1); }
+  to { transform: translateX(0); }
+}
+@keyframes rider-wheelie {
+  from { transform: rotate(var(--rolling-angle)); }
+  to { transform: rotate(var(--wheelie-angle)); }
+}
 @keyframes dash-slide { from { opacity: 0; transform: translateX(-50px) rotate(-2deg); } to { opacity: 1; transform: rotate(-2deg); } }
 @keyframes ticket-reveal {
   from { opacity: 0; transform: translateY(75px) rotate(-8deg) scale(.86); clip-path: inset(0 0 90%); }

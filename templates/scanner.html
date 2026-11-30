@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "campaign.html" import brand with context %}
-{% block title %}بوابة الدخول | حكاية بتقدير{% endblock %}
+{% block title %}بوابة الدخول | حكاية تقدير{% endblock %}
 {% block theme %}#411517{% endblock %}
 {% block body_class %}gate-page{% endblock %}
 {% block scripts %}
@@ -14,7 +14,7 @@
 <main class="screen scanner">
   <div class="motion-screen scan-content" id="scan-content">
     <header class="top">
-      {{ brand(true) }}
+      {{ brand() }}
       {% if authorized %}<span class="online" lang="en">READY</span>
       {% else %}<a class="gate-back" href="{{ url_for('registration_page') }}">صفحة التسجيل</a>{% endif %}
     </header>
@@ -69,7 +69,7 @@
       data-demo="{{ 'true' if demo else 'false' }}" hidden>
     <div class="motion-screen result-content" id="result-content">
       <header class="top">
-        <div class="result-brand-light">{{ brand(true, true) }}</div>
+        <div class="result-brand-light">{{ brand(true) }}</div>
         <div class="result-brand-dark">{{ brand() }}</div>
         <span id="result-gate" class="micro" lang="en">GATE 01 / CHECK-IN</span>
       </header>
