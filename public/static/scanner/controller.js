@@ -75,7 +75,7 @@ if (login) {
     document.querySelector("#result-confirmation").hidden = !accepted;
     document.querySelector("#result-access").hidden = !accepted;
     document.querySelector("#result-title").textContent = title;
-    document.querySelector("#result-gate").textContent = duplicate ? "GATE 01 / DUPLICATE" : "GATE 01 / CHECK-IN";
+    document.querySelector("#duplicate-gate").hidden = !duplicate;
     document.querySelector("#result-icon").hidden = accepted;
     if (accepted && roleArt[tone]) resultArt.src = roleArt[tone];
     resultArt.hidden = !accepted || !roleArt[tone];

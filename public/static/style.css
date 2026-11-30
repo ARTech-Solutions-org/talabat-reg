@@ -41,7 +41,17 @@ a { color: inherit; }
 .brand img { width: 49px; height: 38px; }
 .micro { font-size: .625rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; }
 
-.hero { position: relative; background: var(--orange); color: var(--cream); overflow: hidden; }
+.hero { position: relative; isolation: isolate; color: var(--cream); overflow: hidden; }
+.hero-color { position: absolute; inset: 0; z-index: -1; background: var(--orange); }
+.register-screen { flex: 1; }
+.register-screen.is-morphing .hero { overflow: visible; }
+.register-screen[data-step="name"], .foot[data-step="name"] { background: var(--ink); }
+.register-screen[data-step="name"] .hero { height: clamp(124px, 34vw, 150px); }
+.register-screen[data-step="name"] .hero-logo {
+  position: absolute; width: 43%; right: 6%; top: 50%; margin: 0; translate: 0 -50%;
+}
+.register-screen[data-step="name"] .ride-track { position: absolute; inset: auto auto 0 0; width: 33%; }
+.register-screen[data-step="name"] .hero-dash { background: repeating-linear-gradient(90deg, var(--cream) 0 8px, transparent 8px 17px); }
 .hero-logo { width: 77%; aspect-ratio: 615 / 325; height: auto; margin: 0 auto 4px; }
 .ride-track {
   height: clamp(65px, 17vw, 93px); position: relative;
@@ -65,15 +75,33 @@ a { color: inherit; }
 .registration-form, .login-card form { display: grid; gap: 16px; padding: 23px 23px 13px; }
 .registration-steps { display: grid; }
 .registration-form { grid-area: 1 / 1; align-self: start; min-width: 0; }
-.confirmed-id {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  margin-top: 6px; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere;
+.name-card {
+  margin: clamp(26px, 8vw, 40px) 22px 24px; padding: 0; gap: 0;
+  border-radius: 18px; background: var(--cream); box-shadow: 4px 5px 0 var(--orange);
 }
-.confirmed-id b { color: var(--ink); }
-.confirmed-id button {
-  flex: none; min-height: 44px; border: 0; padding: 0 4px; background: transparent;
+.name-card-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) 35%; align-items: center; gap: 10px;
+  padding: 22px 20px; border-bottom: 2px dashed #b59988;
+}
+.confirmed-id { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.confirmed-id span { font-size: .81rem; font-weight: 700; color: var(--muted); }
+.confirmed-id b {
+  display: block; max-width: 100%; padding: 2px 12px; border-radius: 5px;
+  background: var(--lime); font-size: 1.2rem; line-height: 1.6; overflow-wrap: anywhere;
+}
+.name-card-body { position: relative; display: grid; gap: 12px; padding: 24px 20px 17px; }
+.name-card-body::before, .name-card-body::after {
+  content: ""; position: absolute; top: -9px; width: 16px; height: 16px;
+  background: var(--ink); border-radius: 50%;
+}
+.name-card-body::before { left: -8px; }
+.name-card-body::after { right: -8px; }
+.name-card .field label { font-size: clamp(1.55rem, 7vw, 2rem); font-weight: 900; }
+.name-card #edit-id {
+  justify-self: center; min-height: 44px; border: 0; padding: 0 8px; background: transparent;
   color: var(--ink); text-decoration: underline; text-underline-offset: 4px;
 }
+.name-card .demo-note { text-align: center; }
 .intro h1, .ticket-intro h1 { margin: 0; font-size: clamp(1.7rem, 6vw, 2rem); font-weight: 900; line-height: 1.3; }
 .intro-heading {
   display: grid; grid-template-columns: minmax(0, 1fr) clamp(73px, 29%, 112px);
@@ -103,6 +131,7 @@ a { color: inherit; }
   justify-content: space-between; align-items: center; gap: 7px; color: #795d58; font-size: .75rem;
 }
 .step-indicator { display: flex; gap: 4px; }
+#attendee-foot { justify-content: center; }
 .step-indicator i { display: block; height: 5px; width: 18px; border-radius: 10px; background: #bca89d; }
 .foot[data-step="registration"] .step-indicator i:first-child,
 .foot[data-step="name"] .step-indicator i:nth-child(2),
@@ -189,7 +218,7 @@ a { color: inherit; }
 .camera-status:empty { display: none; }
 .scan-foot {
   border-top: 1px solid #f4ede333; margin-top: 17px; padding: 13px 19px max(14px, env(safe-area-inset-bottom));
-  display: flex; justify-content: space-between; align-items: center; color: #e0c4b8; font-size: .75rem;
+  display: flex; justify-content: flex-end; align-items: center; color: #e0c4b8; font-size: .75rem;
 }
 .scan-foot button, .result-footer button {
   border: 0; background: none; color: inherit; padding: 4px 0; font-size: inherit; font-weight: 700;

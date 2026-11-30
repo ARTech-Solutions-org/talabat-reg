@@ -36,7 +36,7 @@
       </div>
       <p id="camera-status" class="camera-status" role="status"></p>
     </section>
-    <footer class="scan-foot"><span lang="en">GATE 01 / USHER VIEW</span><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
+    <footer class="scan-foot"><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
     {% else %}
     <section class="login-card" dir="rtl" aria-labelledby="login-title">
       <div class="scan-title">
@@ -63,7 +63,7 @@
       <header class="top">
         <div class="result-brand-light">{{ brand(true) }}</div>
         <div class="result-brand-dark">{{ brand() }}</div>
-        <span id="result-gate" class="micro" lang="en">GATE 01 / CHECK-IN</span>
+        <span id="duplicate-gate" class="micro" lang="en" hidden>GATE 01 / DUPLICATE</span>
       </header>
       <div class="result-body">
         <div class="result-status" id="result-confirmation" lang="en" hidden>

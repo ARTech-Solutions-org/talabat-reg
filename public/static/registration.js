@@ -16,28 +16,67 @@ let verifiedId = "";
 async function switchStep(toName) {
   const outgoing = toName ? idForm : nameForm;
   const incoming = toName ? nameForm : idForm;
-  const direction = toName ? 1 : -1;
+  const animate = Boolean(incoming.animate) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const idBadge = document.querySelector("#confirmed-id");
+  const pairs = [".hero-color", ".hero-logo", ".hero-dash"].map(selector => {
+    const target = registerPanel.querySelector(selector);
+    return { first: target.getBoundingClientRect(), target };
+  });
+  pairs.push({ first: outgoing.querySelector(".story-sticker").getBoundingClientRect(),
+               target: incoming.querySelector(".story-sticker") });
+  const idSource = toName ? employeeId : idBadge;
+  const idTarget = toName ? idBadge : employeeId;
+  const firstId = idSource.getBoundingClientRect();
+  const firstIdColor = getComputedStyle(idSource).backgroundColor;
+  const track = registerPanel.querySelector(".ride-track");
+  const firstTrack = track.getBoundingClientRect();
+  const oldBackground = getComputedStyle(document.querySelector(".attendee")).backgroundColor;
   registerPanel.dataset.switchingStarted = "";
+  registerPanel.classList.toggle("is-morphing", animate);
   outgoing.inert = true;
   incoming.inert = true;
+  outgoing.hidden = true;
   incoming.hidden = false;
-  footer.dataset.step = toName ? "name" : "registration";
+  registerPanel.dataset.step = footer.dataset.step = toName ? "name" : "registration";
   registerPanel.setAttribute("aria-labelledby", toName ? "name-title" : "register-title");
 
-  if (incoming.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const outgoingMotion = outgoing.animate([
-      { opacity: 1, transform: "translateX(0)" },
-      { opacity: 0, transform: `translateX(${direction * 38}px)` }
-    ], { duration: 180, easing: "ease-in", fill: "forwards" });
-    const incomingMotion = incoming.animate([
-      { opacity: 0, transform: `translateX(${direction * -42}px)` },
-      { opacity: 1, transform: "translateX(0)" }
-    ], { duration: 330, delay: 95, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
-    await Promise.allSettled([outgoingMotion.finished, incomingMotion.finished]);
-    outgoing.hidden = true;
-    outgoingMotion.cancel();
-  } else {
-    outgoing.hidden = true;
+  if (animate) {
+    const timing = { duration: 760, easing: "cubic-bezier(.65,0,.16,1)" };
+    // Run all layout reads before starting the morph, so each endpoint is measured at rest.
+    const frames = pairs.map(({ first, target }) => {
+      const last = target.getBoundingClientRect();
+      const x = first.left - last.left + (first.width - last.width) / 2;
+      const y = first.top - last.top + (first.height - last.height) / 2;
+      const rest = getComputedStyle(target).transform;
+      const inverse = `translate(${x}px,${y}px) scale(${first.width / last.width},${first.height / last.height})`;
+      return { target, from: rest === "none" ? inverse : inverse + " " + rest, rest };
+    });
+    const lastTrack = track.getBoundingClientRect();
+    const lastId = idTarget.getBoundingClientRect();
+    const lastIdColor = getComputedStyle(idTarget).backgroundColor;
+    const motions = frames.map(({ target, from, rest }) => target.animate(
+      [{ transform: from }, { transform: rest }], timing
+    ));
+    motions.push(track.animate([
+      { transform: `translate(${firstTrack.right - lastTrack.right}px,${firstTrack.bottom - lastTrack.bottom}px)` },
+      { transform: "none" }
+    ], timing));
+    // Resize the field itself so its digits stay legible as it folds into the ID badge.
+    motions.push(idTarget.animate([
+      { width: firstId.width + "px", maxWidth: "none", backgroundColor: firstIdColor,
+        transform: `translate(${firstId.right - lastId.right}px,${firstId.top - lastId.top}px)` },
+      { width: lastId.width + "px", maxWidth: "none", backgroundColor: lastIdColor, transform: "none" }
+    ], timing));
+    const ink = getComputedStyle(registerPanel).getPropertyValue("--ink").trim();
+    motions.push(registerPanel.animate([
+      { backgroundColor: toName ? oldBackground : ink }, { backgroundColor: toName ? ink : oldBackground }
+    ], timing));
+    const reveal = toName ? incoming.querySelector(".name-card-body") : incoming.querySelector(".cta");
+    motions.push(reveal.animate([
+      { opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "none" }
+    ], { duration: 400, delay: 300, fill: "backwards", easing: "ease-out" }));
+    await Promise.allSettled(motions.map(motion => motion.finished));
+    registerPanel.classList.remove("is-morphing");
   }
   incoming.inert = false;
   (toName ? employeeName : employeeId).focus();

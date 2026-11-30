@@ -5,6 +5,7 @@
 <main class="screen attendee">
   <section id="register-panel" class="motion-screen register-screen" aria-labelledby="register-title">
     <div class="hero">
+      <div class="hero-color" aria-hidden="true"></div>
       <header class="top">{{ brand(true) }}</header>
       <img class="hero-logo" src="{{ url_for('static', filename='campaign/hekaya-on-orange.svg') }}" alt="حكاية تقدير" fetchpriority="high">
       <div class="ride-track" aria-hidden="true">
@@ -21,7 +22,6 @@
             <h1 id="register-title">حكايتك تبدأ هنا.</h1>
             <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
           </div>
-          <p>اكتب رقمك التعريفي زي ما هو مسجّل في كشف الإيفنت.</p>
         </div>
         <div class="field">
           <label for="employee-id">الرقم التعريفي</label>
@@ -31,27 +31,30 @@
         <button class="cta" type="submit"><span>كمّل</span><span aria-hidden="true">←</span></button>
         {% if demo %}<p class="demo-note">للتجربة استخدم الرقم <b dir="ltr">1001</b>.</p>{% endif %}
       </form>
-      <form id="ticket-form" class="registration-form" dir="rtl" hidden>
-        <div class="intro">
-          <div class="intro-heading">
-            <h1 id="name-title">اسمك على الكارت.</h1>
-            <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
+      <form id="ticket-form" class="registration-form name-card" dir="rtl" hidden>
+        <div class="name-card-head">
+          <div class="confirmed-id">
+            <span>الرقم التعريفي</span>
+            <b dir="auto" id="confirmed-id"></b>
           </div>
-          <div class="confirmed-id"><span>الرقم التعريفي <b dir="auto" id="confirmed-id"></b></span><button type="button" id="edit-id">تعديل الرقم</button></div>
+          <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
         </div>
-        <div class="field">
-          <label for="employee-name">الاسم بالكامل</label>
-          <input id="employee-name" name="name" placeholder="اكتب اسمك" maxlength="120" autocomplete="name" enterkeyhint="go" required>
+        <div class="name-card-body">
+          <div class="field">
+            <label id="name-title" for="employee-name">الاسم بالكامل</label>
+            <input id="employee-name" name="name" placeholder="اكتب اسمك" maxlength="120" autocomplete="name" enterkeyhint="go" required>
+          </div>
+          <p id="ticket-error" class="form-error" role="alert" hidden></p>
+          <button class="cta" type="submit"><span>استلم كارت الدخول</span><span aria-hidden="true">←</span></button>
+          <button type="button" id="edit-id">تعديل الرقم</button>
+          {% if demo %}<p class="demo-note">الاسم التجريبي للرقم <b dir="ltr">1001</b> هو <b>أحمد علي</b>.</p>{% endif %}
         </div>
-        <p id="ticket-error" class="form-error" role="alert" hidden></p>
-        <button class="cta" type="submit"><span>استلم كارت الدخول</span><span aria-hidden="true">←</span></button>
-        {% if demo %}<p class="demo-note">الاسم التجريبي للرقم <b dir="ltr">1001</b> هو <b>أحمد علي</b>.</p>{% endif %}
       </form>
     </div>
   </section>
 
   <section id="pass-panel" class="motion-screen ticket-screen" aria-label="كارت الدخول" tabindex="-1" hidden>
-    <header class="top">{{ brand() }}<span class="micro" lang="en">YOUR EVENT PASS</span></header>
+    <header class="top">{{ brand() }}</header>
     <div class="ticket-intro" dir="rtl">
       <p id="pass-intro">نشوفك في الإيفنت يا بطل!</p>
     </div>
@@ -65,9 +68,7 @@
         <small id="pass-id" dir="ltr" hidden></small>
       </div>
       <img id="pass-qr" class="pass-qr" width="224" height="224" alt="رمز QR لتذكرة الدخول">
-      <div class="pass-bottom" lang="en">
-        <span class="valid">{{ 'DEMO PASS' if demo else 'EVENT PASS' }}</span><span>ADMIT ONE / 01</span>
-      </div>
+      {% if not demo %}<div class="pass-bottom" lang="en"><span class="valid">EVENT PASS</span></div>{% endif %}
     </div>
     <div class="download" dir="rtl">
       <a id="pass-download" class="cta" download="talabat-ticket.png"><span>حمّل الـ QR</span><span aria-hidden="true">↓</span></a>
@@ -76,7 +77,6 @@
   </section>
 
   <footer class="foot" id="attendee-foot" data-step="registration">
-    <span dir="rtl">حكاية تقدير · 2026</span>
     <span class="step-indicator" aria-hidden="true"><i></i><i></i><i></i></span>
   </footer>
 </main>
