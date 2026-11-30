@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}بوابة الدخول | حكاية تقدير{% endblock %}
+{% block body_class %}scanner-page{% endblock %}
+{% block scripts %}
+{% if authorized %}<script src="{{ url_for('static', filename='camera.js') }}" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='scanner.js') }}" defer></script>
+{% endblock %}
+{% block header_action %}
+{% if authorized %}
+<button type="button" class="header-link" id="usher-logout" dir="rtl">تسجيل الخروج</button>
+{% else %}
+<a class="header-link" href="{{ url_for('registration_page') }}" dir="rtl">صفحة التسجيل</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+<main class="frame scanner" dir="rtl">
+  {% if authorized %}
+  <section class="scan-card" aria-labelledby="scan-title">
+    <p class="eyebrow">فريق الدخول</p>
+    <h1 id="scan-title">امسح تذكرة الدخول<span>.</span></h1>
+    <div id="camera-frame" class="camera-frame">
+      <video id="camera-video" muted playsinline autoplay hidden></video>
+      <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <button id="camera-toggle" class="primary" type="button">شغّل الكاميرا</button>
+      <button id="camera-stop" class="camera-stop" type="button" hidden>اقفل الكاميرا</button>
+    </div>
+    <p id="camera-status" class="camera-status" aria-live="polite"></p>
+    <form id="scan-form">
+      <label for="scan-input">سكانر خارجي</label>
+      <div class="scan-input-row">
+        <input id="scan-input" dir="ltr" type="text" placeholder="امسح بالسكانر أو الصق الكود" maxlength="180" spellcheck="false" autocomplete="off" required>
+        <button class="primary" type="submit">تحقّق</button>
+      </div>
+    </form>
+  </section>
+  <section id="scan-result" class="scan-result" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="result-title" tabindex="-1" hidden>
+    <div class="result-body">
+      <div id="result-icon" class="result-icon" aria-hidden="true"></div>
+      <p id="result-status" class="result-status"></p>
+      <h2 id="result-title"></h2>
+      <p id="result-name" class="result-name"></p>
+      <button id="result-close" type="button" class="result-close">رجوع للسكانر</button>
+    </div>
+  </section>
+  {% else %}
+  <section class="scan-card login-card" aria-labelledby="login-title">
+    <p class="eyebrow">فريق الدخول</p>
+    <h1 id="login-title">بوابة الاسكان<span>.</span></h1>
+    <p class="intro">اكتب كود فريق الدخول علشان تفتح السكانر.</p>
+    <form id="usher-login">
+      <label for="usher-key">كود فريق الدخول</label>
+      <input id="usher-key" name="key" type="password" maxlength="180" autocomplete="current-password" required>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <button class="primary" type="submit">افتح السكانر</button>
+    </form>
+    {% if demo and not hosted %}<p class="demo-note">كود التجربة <b dir="ltr">talabat-demo</b></p>{% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

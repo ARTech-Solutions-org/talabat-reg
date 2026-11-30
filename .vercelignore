@@ -1,0 +1,8 @@
+.git/
+.venv/
+instance/
+.env*
+*.ai
+*.db
+*.sqlite*
+roster*.csv

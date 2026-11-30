@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block scripts %}<script src="{{ url_for('static', filename='registration.js') }}" defer></script>{% endblock %}
+{% block header_action %}
+<a class="header-link" href="{{ url_for('scanner_page') }}" dir="rtl">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M7 12h10"/></svg>
+  بوابة فريق الدخول
+</a>
+{% endblock %}
+{% block content %}
+<main class="frame registration">
+  <figure class="artwork">
+    <div class="art-grid"></div>
+    <div class="art-ring"></div>
+    <img class="art-mark" src="{{ url_for('static', filename='art/event-mark.webp') }}" alt="حكاية تقدير">
+    <img class="art-helmet" src="{{ url_for('static', filename='art/helmet.webp') }}" alt="">
+    <img class="art-trophy" src="{{ url_for('static', filename='art/trophy.webp') }}" alt="">
+    <div class="art-track" aria-hidden="true"></div>
+  </figure>
+
+  <div class="registration-content" dir="rtl">
+    <section id="register-panel" aria-labelledby="register-title">
+      <p class="eyebrow">تسجيل الحضور</p>
+      <h1 id="register-title">جهّز تذكرتك<span>.</span></h1>
+      <p class="intro">اكتب بياناتك المسجّلة مع طلبات علشان تطلّع رمز الدخول للإيفنت.</p>
+      <form id="ticket-form">
+        <label for="employee-id">الرقم التعريفي</label>
+        <input id="employee-id" name="id" placeholder="اكتب رقمك التعريفي" maxlength="64" autocomplete="off" required>
+        <label for="employee-name">الاسم الكامل</label>
+        <input id="employee-name" name="name" placeholder="اكتب اسمك زي ما هو مسجّل" maxlength="120" autocomplete="name" required>
+        <p id="ticket-error" class="form-error" role="alert" hidden></p>
+        <button class="primary" type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6V5Zm10 3v2m0 4v2"/></svg>
+          <span>طلّع تذكرتي</span>
+        </button>
+      </form>
+      {% if demo %}<p class="demo-note" dir="rtl">للتجربة استخدم <b dir="ltr">1001</b> باسم <b>أحمد علي</b>.</p>{% endif %}
+    </section>
+
+    <section id="pass-panel" aria-labelledby="pass-title" hidden>
+      <p class="eyebrow">تذكرة الحضور</p>
+      <h1 id="pass-title" tabindex="-1">تذكرتك جاهزة<span>.</span></h1>
+      <p class="intro">ورّي الكود لفريق الدخول يوم الإيفنت.</p>
+      <div class="pass">
+        <img id="pass-qr" width="194" height="194" alt="رمز QR لتذكرة الدخول">
+        <p id="pass-name"></p>
+      </div>
+      <a id="pass-download" class="primary" download="talabat-ticket.png">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        حمّل التذكرة
+      </a>
+      <button id="forget-pass" class="text-button" type="button">امسح التذكرة من الجهاز</button>
+    </section>
+  </div>
+</main>
+{% endblock %}
