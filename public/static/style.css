@@ -266,7 +266,6 @@ a { color: inherit; }
   font-size: 5rem; font-weight: 900; line-height: 1;
 }
 .result-message { margin: 6px 0 9px; font-size: .9375rem; font-weight: 800; line-height: 1.65; }
-.access-granted { margin: 2px 0 8px; font-size: .75rem; }
 .who {
   margin: 10px 0 0; border-block: 1px solid #41151750; padding: 8px 0;
   overflow-wrap: anywhere;

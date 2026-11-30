@@ -49,7 +49,6 @@ function initScanner() {
     result.dataset.tone = tone;
     document.querySelector("#result-status").textContent = status;
     document.querySelector("#result-confirmation").hidden = !accepted;
-    document.querySelector("#result-access").hidden = !accepted;
     document.querySelector("#result-title").textContent = title;
     document.querySelector("#duplicate-gate").hidden = !duplicate;
     document.querySelector("#result-icon").hidden = accepted;
