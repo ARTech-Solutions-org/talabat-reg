@@ -8,34 +8,10 @@ function post(path, body = {}) {
   });
 }
 
-const login = document.querySelector("#usher-login");
 const content = document.querySelector("#scan-content");
 playScreenMotion(content);
 
-if (login) {
-  const feedback = document.querySelector("#login-error");
-  const button = login.querySelector("button");
-  login.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (button.disabled) return;
-    feedback.hidden = true;
-    button.disabled = true;
-    try {
-      const response = await post("/api/usher/login", { key: login.elements.key.value });
-      if (response.ok) {
-        window.location.replace("/scan");
-        return;
-      }
-      if (response.status === 429) feedback.textContent = "محاولات كتير. استنى دقيقة وجرّب تاني.";
-      else if (response.status === 401) feedback.textContent = "الكود غير صحيح.";
-      else throw new Error("Login unavailable");
-    } catch {
-      feedback.textContent = "في مشكلة في الاتصال. جرّب تاني.";
-    }
-    button.disabled = false;
-    feedback.hidden = false;
-  });
-} else {
+function initScanner() {
   const result = document.querySelector("#scan-result");
   const resultContent = document.querySelector("#result-content");
   const resultCount = document.querySelector("#result-count");
@@ -238,3 +214,5 @@ if (login) {
     image.src = src;
   }
 }
+
+initScanner();

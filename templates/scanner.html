@@ -1,24 +1,21 @@
 {% extends "base.html" %}
 {% from "campaign.html" import brand with context %}
-{% block title %}بوابة الدخول | حكاية تقدير{% endblock %}
+{% block title %}السكانر | حكاية تقدير{% endblock %}
 {% block theme %}#411517{% endblock %}
 {% block body_class %}gate-page{% endblock %}
 {% block scripts %}
-{% if authorized %}
 <script src="{{ url_for('static', filename='scanner/decoder.js') }}" defer></script>
 <script src="{{ url_for('static', filename='scanner/camera.js') }}" defer></script>
-{% endif %}
 <script src="{{ url_for('static', filename='scanner/controller.js') }}" defer></script>
+<script src="{{ url_for('static', filename='scanner/access.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 <main class="screen scanner">
   <div class="motion-screen scan-content" id="scan-content">
     <header class="top">
       {{ brand() }}
-      {% if authorized %}<span class="online" lang="en">READY</span>
-      {% else %}<a class="gate-back" href="{{ url_for('registration_page') }}">صفحة التسجيل</a>{% endif %}
+      <span class="online" lang="en">READY</span>
     </header>
-    {% if authorized %}
     <section class="scan-card" aria-labelledby="scan-title">
       <div class="scan-title" dir="rtl">
         <h1 id="scan-title">امسح كود الدخول</h1>
@@ -31,32 +28,14 @@
         </div>
       </div>
       <div class="scan-tools">
-        <button class="scan-primary" id="camera-toggle" type="button">شغّل الكاميرا</button>
+        <button class="scan-primary" id="camera-toggle" type="button"{% if not authorized %} disabled{% endif %}>شغّل الكاميرا</button>
         <button class="scan-primary" id="camera-stop" type="button" hidden>اقفل الكاميرا</button>
       </div>
-      <p id="camera-status" class="camera-status" role="status"></p>
+      <p id="camera-status" class="camera-status" role="status">{% if not authorized %}افتح لينك فريق الدخول لتفعيل الاسكان.{% endif %}</p>
     </section>
-    <footer class="scan-foot"><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
-    {% else %}
-    <section class="login-card" dir="rtl" aria-labelledby="login-title">
-      <div class="scan-title">
-        <h1 id="login-title">بوابة فريق الدخول</h1>
-        <p>اكتب كود فريق الدخول علشان تفتح السكانر.</p>
-      </div>
-      <form id="usher-login">
-        <div class="field">
-          <label for="usher-key">كود فريق الدخول</label>
-          <input id="usher-key" name="key" type="password" maxlength="180" autocomplete="current-password" required>
-        </div>
-        <p id="login-error" class="form-error" role="alert" hidden></p>
-        <button class="cta" type="submit">افتح السكانر</button>
-      </form>
-      {% if demo and not hosted %}<p class="demo-note">كود التجربة <b dir="ltr">talabat-demo</b></p>{% endif %}
-    </section>
-    {% endif %}
+    <footer class="scan-foot"{% if not authorized %} hidden{% endif %}><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
   </div>
 
-  {% if authorized %}
   <section id="scan-result" class="scan-result" role="dialog" aria-modal="true" aria-labelledby="result-title" tabindex="-1"
       data-demo="{{ 'true' if demo else 'false' }}" hidden>
     <div class="motion-screen result-content" id="result-content">
@@ -87,6 +66,5 @@
       </footer>
     </div>
   </section>
-  {% endif %}
 </main>
 {% endblock %}

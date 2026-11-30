@@ -144,7 +144,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
 
     @app.get("/scan")
     def scanner_page():
-        return render_template("scanner.html", authorized=session.get("usher", False), demo=demo, hosted=hosted)
+        return render_template("scanner.html", authorized=session.get("usher", False), demo=demo)
 
     @app.post("/api/registration/check-id")
     def check_registration_id():

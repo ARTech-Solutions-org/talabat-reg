@@ -102,16 +102,22 @@ class ScannerBrowserTest(unittest.TestCase):
                 registration = phone.request.get(base_url + "/")
                 self.assertTrue(registration.ok)
                 self.assertNotIn('href="/scan"', registration.text())
-                login = phone.request.post(base_url + "/api/usher/login", data={"key": DEMO_KEY})
-                self.assertTrue(login.ok)
+                page.goto(base_url + "/scan")
+                expect(page.locator("#usher-login")).to_have_count(0)
+                expect(page.locator("#camera-toggle")).to_be_disabled()
+                self.assertEqual(phone.request.post(base_url + "/api/check-in", data={"token": ""}).status, 401)
+                page.goto("about:blank")
+                staff_link = base_url + "/scan#key=" + DEMO_KEY
                 loaded = []
                 page.on("response", lambda response: loaded.append(response.url) if response.ok else None)
                 if slow_wasm:
-                    page.goto(base_url + "/scan")
+                    page.goto(staff_link)
                 else:
                     with page.expect_response(lambda res: res.url.endswith(".wasm")) as response:
-                        page.goto(base_url + "/scan")
+                        page.goto(staff_link)
                     self.assertTrue(response.value.ok)
+                expect(page.locator("#camera-toggle")).to_be_enabled()
+                self.assertEqual(page.url, base_url + "/scan")
                 expect(page.locator(".scan-tools button:visible")).to_have_count(1)
                 expect(page.locator(".scan-card input")).to_have_count(0)
                 expect(page.get_by_text("CAMERA / SCAN AREA", exact=True)).to_have_count(0)
