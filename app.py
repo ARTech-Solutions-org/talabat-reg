@@ -222,7 +222,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
 
 def create_hosted_app(flask_app=None):
     key = os.environ.get("USHER_ACCESS_KEY", "")
-    if os.environ.get("TALABAT_VERCEL_DEMO") != "1" or not 16 <= len(key) <= 180:
+    if os.environ.get("TALABAT_VERCEL_DEMO") != "1" or not 6 <= len(key) <= 180:
         unavailable = flask_app if flask_app is not None else Flask(__name__, static_folder=None)
 
         @unavailable.get("/")
