@@ -13,6 +13,7 @@
   --ink: #411517;
   --lime: #cfff00;
   --muted: #755453;
+  --motion-pace: 1.12;
   font-family: "Noto Sans Arabic", Arial, sans-serif;
   color: var(--ink);
   background: var(--cream);
@@ -160,7 +161,7 @@ a { color: inherit; }
 .bl { left: -2px; bottom: -2px; border-top: 0; border-right: 0; }
 .br { right: -2px; bottom: -2px; border-top: 0; border-left: 0; }
 .scanline {
-  position: absolute; inset: 0; animation: scan-sweep 3s ease-in-out infinite;
+  position: absolute; inset: 0; animation: scan-sweep calc(3s * var(--motion-pace)) ease-in-out infinite;
 }
 .scanline::before {
   content: ""; position: absolute; inset: 0 0 auto; height: 2px;
@@ -251,14 +252,14 @@ a { color: inherit; }
 @keyframes countdown { to { transform: scaleX(0); } }
 
 .motion-screen { position: relative; isolation: isolate; overflow: clip; }
-.motion-enter .top { animation: slide-down .45s both; }
-.motion-enter .hero-logo { animation: hero-stamp .7s .08s cubic-bezier(.16, 1.25, .3, 1) both; }
-.motion-enter .story-sticker { animation: sticker-pop .55s .32s cubic-bezier(.16, 1.4, .3, 1) both; }
+.motion-enter .top { animation: slide-down calc(.45s * var(--motion-pace)) both; }
+.motion-enter .hero-logo { animation: hero-stamp calc(.7s * var(--motion-pace)) .08s cubic-bezier(.16, 1.25, .3, 1) both; }
+.motion-enter .story-sticker { animation: sticker-pop calc(.55s * var(--motion-pace)) .32s cubic-bezier(.16, 1.4, .3, 1) both; }
 .motion-enter .ride-progress { animation: ride-across 1.5s .12s both; }
 .motion-enter .rider-sticker { animation: rider-wheelie .32s 1.62s cubic-bezier(.16, 1, .3, 1) both; }
-.motion-enter .hero-dash { animation: dash-slide .55s .3s both; }
+.motion-enter .hero-dash { animation: dash-slide calc(.55s * var(--motion-pace)) .3s both; }
 .motion-enter .registration-form .intro > *, .motion-enter .registration-form > :is(.field, .cta, .demo-note) {
-  animation: rise .55s cubic-bezier(.2, .8, .2, 1) both;
+  animation: rise calc(.55s * var(--motion-pace)) cubic-bezier(.2, .8, .2, 1) both;
 }
 .motion-enter .registration-form .intro-heading { animation-delay: .26s; }
 .motion-enter .registration-form .intro p { animation-delay: .33s; }
@@ -266,30 +267,30 @@ a { color: inherit; }
 .motion-enter .registration-form .field:nth-child(3) { animation-delay: .47s; }
 .motion-enter .registration-form .cta, .motion-enter .registration-form .demo-note { animation-delay: .54s; }
 
-.motion-enter .ticket-intro { animation: rise .45s .07s both; }
-.motion-enter .pass { animation: ticket-reveal .75s .09s cubic-bezier(.16, 1.05, .3, 1) both; }
-.motion-enter .pass-qr { animation: qr-reveal .45s .46s both; }
-.motion-enter .download { animation: rise .5s .55s both; }
-.motion-enter .thank-sticker { animation: sticker-pop .65s .53s cubic-bezier(.16, 1.5, .3, 1) both; }
+.motion-enter .ticket-intro { animation: rise calc(.45s * var(--motion-pace)) .07s both; }
+.motion-enter .pass { animation: ticket-reveal calc(.75s * var(--motion-pace)) .09s cubic-bezier(.16, 1.05, .3, 1) both; }
+.motion-enter .pass-qr { animation: qr-reveal calc(.45s * var(--motion-pace)) .46s both; }
+.motion-enter .download { animation: rise calc(.5s * var(--motion-pace)) .55s both; }
+.motion-enter .thank-sticker { animation: sticker-pop calc(.65s * var(--motion-pace)) .53s cubic-bezier(.16, 1.5, .3, 1) both; }
 
-.motion-enter :is(.scan-title, .scan-tools) { animation: rise .5s .08s both; }
-.motion-enter .camera { animation: camera-open .5s cubic-bezier(.16, 1, .3, 1) both; }
-.focus-box { animation: focus-breathe 2.6s ease-in-out infinite; }
-.online::before { animation: online-pulse 2s ease-in-out infinite; }
+.motion-enter :is(.scan-title, .scan-tools) { animation: rise calc(.5s * var(--motion-pace)) .08s both; }
+.motion-enter .camera { animation: camera-open calc(.5s * var(--motion-pace)) cubic-bezier(.16, 1, .3, 1) both; }
+.focus-box { animation: focus-breathe calc(2.6s * var(--motion-pace)) ease-in-out infinite; }
+.online::before { animation: online-pulse calc(2s * var(--motion-pace)) ease-in-out infinite; }
 
-.motion-enter .result-status { animation: rise .35s .04s both; }
-.motion-enter .role-art { animation: role-stamp .65s .04s cubic-bezier(.18, 1.25, .3, 1) both; }
+.motion-enter .result-status { animation: rise calc(.35s * var(--motion-pace)) .04s both; }
+.motion-enter .role-art { animation: role-stamp calc(.65s * var(--motion-pace)) .04s cubic-bezier(.18, 1.25, .3, 1) both; }
 .scan-result[data-tone="0"] .motion-enter .role-art { animation: rider-role .65s .03s cubic-bezier(.16, 1, .3, 1) both; }
-.motion-enter .result-label { animation: title-slam .48s .1s cubic-bezier(.16, 1, .3, 1) both; }
-.motion-enter #result-title { animation: role-label .45s .15s cubic-bezier(.16, 1.2, .3, 1) both; }
-.motion-enter .who { animation: rise .45s .18s both; }
-.motion-enter .warning-icon { animation: warning-pop .55s cubic-bezier(.16, 1.3, .3, 1) both; }
-.scan-result[data-tone="warning"] .motion-enter :is(#result-title, .result-message) { animation: rise .4s .09s both; }
+.motion-enter .result-label { animation: title-slam calc(.48s * var(--motion-pace)) .1s cubic-bezier(.16, 1, .3, 1) both; }
+.motion-enter #result-title { animation: role-label calc(.45s * var(--motion-pace)) .15s cubic-bezier(.16, 1.2, .3, 1) both; }
+.motion-enter .who { animation: rise calc(.45s * var(--motion-pace)) .18s both; }
+.motion-enter .warning-icon { animation: warning-pop calc(.55s * var(--motion-pace)) cubic-bezier(.16, 1.3, .3, 1) both; }
+.scan-result[data-tone="warning"] .motion-enter :is(#result-title, .result-message) { animation: rise calc(.4s * var(--motion-pace)) .09s both; }
 
 .motion-wipe, .motion-burst { position: absolute; inset: 0; pointer-events: none; }
 .motion-wipe {
   z-index: 15; background: var(--ink); transform-origin: left;
-  animation: wipe-away .42s cubic-bezier(.7, 0, .2, 1) both;
+  animation: wipe-away calc(.42s * var(--motion-pace)) cubic-bezier(.7, 0, .2, 1) both;
 }
 .motion-wipe::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 13%; background: var(--lime); }
 .scan-result[data-tone="0"] .motion-wipe::after { background: var(--cream); }
@@ -298,7 +299,7 @@ a { color: inherit; }
 .motion-burst i {
   position: absolute; top: 38%; left: 50%; width: var(--size, 8px); height: var(--size, 8px);
   background: var(--particle, var(--ink)); opacity: 0;
-  animation: burst .8s .08s cubic-bezier(.1, .65, .25, 1) both;
+  animation: burst calc(.8s * var(--motion-pace)) .08s cubic-bezier(.1, .65, .25, 1) both;
 }
 .motion-burst i:nth-child(4n+2) { --particle: var(--orange); }
 .motion-burst i:nth-child(4n+3) { --particle: var(--lime); }
