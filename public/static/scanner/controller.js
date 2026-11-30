@@ -9,6 +9,8 @@ function post(path, body = {}) {
 }
 
 const login = document.querySelector("#usher-login");
+const content = document.querySelector("#scan-content");
+playScreenMotion(content);
 
 if (login) {
   const feedback = document.querySelector("#login-error");
@@ -37,9 +39,13 @@ if (login) {
   const form = document.querySelector("#scan-form");
   const field = document.querySelector("#scan-input");
   const scanButton = form.querySelector("button");
-  const card = document.querySelector(".scan-card");
-  const header = document.querySelector(".site-header");
+  const externalToggle = document.querySelector("#external-toggle");
   const result = document.querySelector("#scan-result");
+  const resultContent = document.querySelector("#result-content");
+  const resultCount = document.querySelector("#result-count");
+  const resultArt = document.querySelector("#result-art");
+  const roleArt = ["rider", "mascot", "cup"].map((name) => `/static/campaign/${name}.webp`);
+  const demoLabels = ["RIDER", "STAFF", "CATEGORY 03"];
   const video = document.querySelector("#camera-video");
   const startButton = document.querySelector("#camera-toggle");
   const stopButton = document.querySelector("#camera-stop");
@@ -54,33 +60,59 @@ if (login) {
   const camera = createCameraReader(video, () => !scanning && result.hidden && !document.hidden,
     observeCode, () => {
       stopCamera();
-      cameraStatus.textContent = "قارئ الكاميرا مش متاح. جرّب تفتح الصفحة تاني أو استخدم السكانر الخارجي.";
+      cameraStatus.textContent = "قارئ الكاميرا مش متاح. جرّب تشغّل الكاميرا تاني أو استخدم السكانر الخارجي.";
     });
 
   function focusInput() {
-    if (matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
+    if (!form.hidden && matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
   }
 
   function dismissResult() {
-    clearTimeout(resultTimer);
+    clearInterval(resultTimer);
     result.hidden = true;
-    card.inert = false;
-    header.inert = false;
+    content.inert = false;
     emptySince = undefined;
+    playScreenMotion(content);
     focusInput();
   }
 
-  function showResult(tone, icon, status, title, name = "") {
+  function showResult({ tone, title, status = "", message = "", pass, duplicate = false }) {
+    const accepted = tone !== "warning";
     result.dataset.tone = tone;
-    document.querySelector("#result-icon").textContent = icon;
     document.querySelector("#result-status").textContent = status;
+    document.querySelector("#result-confirmation").hidden = !accepted;
+    document.querySelector("#result-access").hidden = !accepted;
     document.querySelector("#result-title").textContent = title;
-    document.querySelector("#result-name").textContent = name;
-    card.inert = true;
-    header.inert = true;
+    document.querySelector("#result-gate").textContent = duplicate ? "GATE 01 / DUPLICATE" : "GATE 01 / CHECK-IN";
+    document.querySelector("#result-icon").hidden = accepted;
+    if (accepted && roleArt[tone]) resultArt.src = roleArt[tone];
+    resultArt.hidden = !accepted || !roleArt[tone];
+
+    const label = document.querySelector("#result-label");
+    const detail = document.querySelector("#result-message");
+    const name = document.querySelector("#result-name");
+    const id = document.querySelector("#result-id");
+    label.textContent = accepted && result.dataset.demo === "true" ? demoLabels[tone] ?? "" : "";
+    label.hidden = !label.textContent;
+    detail.textContent = message;
+    detail.hidden = !message;
+    name.textContent = pass?.name ?? "";
+    id.textContent = pass?.id ?? "";
+    id.hidden = !id.textContent;
+    document.querySelector("#result-person").hidden = !name.textContent;
+
+    content.inert = true;
     result.hidden = false;
-    result.focus();
-    resultTimer = setTimeout(dismissResult, 4000);
+    result.scrollTop = 0;
+    resultCount.textContent = "3 SEC";
+    playScreenMotion(resultContent, { burst: accepted });
+    result.focus({ preventScroll: true });
+    let remaining = 3;
+    resultTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining === 0) dismissResult();
+      else resultCount.textContent = `${remaining} SEC`;
+    }, 1000);
   }
 
   async function checkIn(token) {
@@ -96,17 +128,17 @@ if (login) {
       }
       const pass = await response.json();
       if (response.ok && pass.status === "accepted") {
-        showResult(pass.color, "✓", "تم تسجيل الدخول", pass.role, pass.name);
+        showResult({ tone: pass.color, title: pass.role, status: "CHECK-IN CONFIRMED", pass });
       } else if (response.status === 409 && pass.status === "used") {
-        showResult("warning", "!", "تذكرة مستخدمة", "الدخول اتسجّل قبل كده");
+        showResult({ tone: "warning", title: "ALREADY CHECKED IN", message: "الكود ده تم استخدامه قبل كده. راجع مسؤول الدخول.", pass, duplicate: true });
       } else if (response.status === 404 && pass.status === "invalid") {
-        showResult("warning", "×", "تذكرة غير صالحة", "الكود غير معروف");
+        showResult({ tone: "warning", title: "الكود غير معروف", message: "امسح رمز تذكرة الإيفنت." });
       } else {
         throw new Error("Check-in unavailable");
       }
     } catch {
       previousToken = undefined;
-      showResult("warning", "!", "مشكلة في الاتصال", "جرّب الاسكان تاني");
+      showResult({ tone: "warning", title: "مشكلة في الاتصال", message: "جرّب الاسكان تاني." });
     } finally {
       scanning = false;
       scanButton.disabled = false;
@@ -215,5 +247,21 @@ if (login) {
     }
   });
 
+  function toggleExternal(open) {
+    form.hidden = !open;
+    externalToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  toggleExternal(matchMedia("(pointer: fine)").matches);
+  externalToggle.addEventListener("click", () => {
+    const open = form.hidden;
+    toggleExternal(open);
+    if (open) field.focus({ preventScroll: true });
+  });
+  for (const src of roleArt) {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = src;
+  }
   focusInput();
 }

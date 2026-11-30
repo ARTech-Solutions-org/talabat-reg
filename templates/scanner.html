@@ -1,59 +1,99 @@
 {% extends "base.html" %}
-{% block title %}بوابة الدخول | حكاية تقدير{% endblock %}
-{% block body_class %}scanner-page{% endblock %}
+{% from "campaign.html" import brand with context %}
+{% block title %}بوابة الدخول | حكاية بتقدير{% endblock %}
+{% block theme %}#411517{% endblock %}
+{% block body_class %}gate-page{% endblock %}
 {% block scripts %}
-{% if authorized %}<script src="{{ url_for('static', filename='camera.js') }}" defer></script>{% endif %}
-<script src="{{ url_for('static', filename='scanner.js') }}" defer></script>
-{% endblock %}
-{% block header_action %}
 {% if authorized %}
-<button type="button" class="header-link" id="usher-logout" dir="rtl">تسجيل الخروج</button>
-{% else %}
-<a class="header-link" href="{{ url_for('registration_page') }}" dir="rtl">صفحة التسجيل</a>
+<script src="{{ url_for('static', filename='scanner/decoder.js') }}" defer></script>
+<script src="{{ url_for('static', filename='scanner/camera.js') }}" defer></script>
 {% endif %}
+<script src="{{ url_for('static', filename='scanner/controller.js') }}" defer></script>
 {% endblock %}
 {% block content %}
-<main class="frame scanner" dir="rtl">
-  {% if authorized %}
-  <section class="scan-card" aria-labelledby="scan-title">
-    <p class="eyebrow">فريق الدخول</p>
-    <h1 id="scan-title">امسح تذكرة الدخول<span>.</span></h1>
-    <div id="camera-frame" class="camera-frame">
-      <video id="camera-video" muted playsinline autoplay hidden></video>
-      <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <button id="camera-toggle" class="primary" type="button">شغّل الكاميرا</button>
-      <button id="camera-stop" class="camera-stop" type="button" hidden>اقفل الكاميرا</button>
-    </div>
-    <p id="camera-status" class="camera-status" aria-live="polite"></p>
-    <form id="scan-form">
-      <label for="scan-input">سكانر خارجي</label>
-      <div class="scan-input-row">
-        <input id="scan-input" dir="ltr" type="text" placeholder="امسح بالسكانر أو الصق الكود" maxlength="180" spellcheck="false" autocomplete="off" required>
-        <button class="primary" type="submit">تحقّق</button>
+<main class="screen scanner">
+  <div class="motion-screen scan-content" id="scan-content">
+    <header class="top">
+      {{ brand(true) }}
+      {% if authorized %}<span class="online" lang="en">READY</span>
+      {% else %}<a class="gate-back" href="{{ url_for('registration_page') }}">صفحة التسجيل</a>{% endif %}
+    </header>
+    {% if authorized %}
+    <section class="scan-card" aria-labelledby="scan-title">
+      <div class="scan-title" dir="rtl">
+        <h1 id="scan-title">امسح كود الدخول</h1>
+        <p>وجّه السكانر للـ QR الخاص بالضيف.</p>
       </div>
-    </form>
-  </section>
-  <section id="scan-result" class="scan-result" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="result-title" tabindex="-1" hidden>
-    <div class="result-body">
-      <div id="result-icon" class="result-icon" aria-hidden="true"></div>
-      <p id="result-status" class="result-status"></p>
-      <h2 id="result-title"></h2>
-      <p id="result-name" class="result-name"></p>
-      <button id="result-close" type="button" class="result-close">رجوع للسكانر</button>
+      <div class="camera" id="camera-frame">
+        <video id="camera-video" muted playsinline autoplay hidden></video>
+        <div class="focus-box" aria-hidden="true">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <i class="scanline"></i>
+        </div>
+        <span class="camera-label" lang="en">CAMERA / SCAN AREA</span>
+      </div>
+      <div class="scan-tools">
+        <button class="scan-primary" id="camera-toggle" type="button">شغّل الكاميرا</button>
+        <button class="scan-primary" id="camera-stop" type="button" hidden>اقفل الكاميرا</button>
+        <button id="external-toggle" type="button" aria-controls="scan-form" aria-expanded="true">سكانر خارجي</button>
+      </div>
+      <p id="camera-status" class="camera-status" role="status"></p>
+      <form id="scan-form" class="scan-form" dir="rtl">
+        <label class="sr-only" for="scan-input">كود التذكرة</label>
+        <input id="scan-input" type="text" placeholder="امسح بالسكانر أو الصق الكود" maxlength="180" spellcheck="false" autocomplete="off" enterkeyhint="go" required>
+        <button type="submit">تحقّق</button>
+      </form>
+    </section>
+    <footer class="scan-foot"><span lang="en">GATE 01 / USHER VIEW</span><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
+    {% else %}
+    <section class="login-card" dir="rtl" aria-labelledby="login-title">
+      <div class="scan-title">
+        <h1 id="login-title">بوابة فريق الدخول</h1>
+        <p>اكتب كود فريق الدخول علشان تفتح السكانر.</p>
+      </div>
+      <form id="usher-login">
+        <div class="field">
+          <label for="usher-key">كود فريق الدخول</label>
+          <input id="usher-key" name="key" type="password" maxlength="180" autocomplete="current-password" required>
+        </div>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+        <button class="cta" type="submit">افتح السكانر</button>
+      </form>
+      {% if demo and not hosted %}<p class="demo-note">كود التجربة <b dir="ltr">talabat-demo</b></p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  {% if authorized %}
+  <section id="scan-result" class="scan-result" role="dialog" aria-modal="true" aria-labelledby="result-title" tabindex="-1"
+      data-demo="{{ 'true' if demo else 'false' }}" hidden>
+    <div class="motion-screen result-content" id="result-content">
+      <header class="top">
+        <div class="result-brand-light">{{ brand(true, true) }}</div>
+        <div class="result-brand-dark">{{ brand() }}</div>
+        <span id="result-gate" class="micro" lang="en">GATE 01 / CHECK-IN</span>
+      </header>
+      <div class="result-body">
+        <div class="result-status" id="result-confirmation" lang="en" hidden>
+          <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="2"/><path d="m8 14 4 4 8-9" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="result-status"></span>
+        </div>
+        <img id="result-art" class="role-art" alt="" width="205" height="205" hidden>
+        <div id="result-icon" class="warning-icon" aria-hidden="true" hidden>!</div>
+        <div id="result-label" class="result-label" lang="en" hidden></div>
+        <h2 id="result-title" dir="auto"></h2>
+        <p class="access-granted" id="result-access" lang="en" hidden>ACCESS GRANTED / 01</p>
+        <p id="result-message" class="result-message" dir="rtl" hidden></p>
+        <div id="result-person" class="who" hidden>
+          <strong id="result-name" dir="auto"></strong>
+          <small id="result-id" dir="ltr" hidden></small>
+        </div>
+      </div>
+      <footer class="result-footer">
+        <button id="result-close" type="button"><span lang="en">BACK TO SCANNER</span><span id="result-count" lang="en" aria-hidden="true">3 SEC</span></button>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </footer>
     </div>
-  </section>
-  {% else %}
-  <section class="scan-card login-card" aria-labelledby="login-title">
-    <p class="eyebrow">فريق الدخول</p>
-    <h1 id="login-title">بوابة الاسكان<span>.</span></h1>
-    <p class="intro">اكتب كود فريق الدخول علشان تفتح السكانر.</p>
-    <form id="usher-login">
-      <label for="usher-key">كود فريق الدخول</label>
-      <input id="usher-key" name="key" type="password" maxlength="180" autocomplete="current-password" required>
-      <p id="login-error" class="form-error" role="alert" hidden></p>
-      <button class="primary" type="submit">افتح السكانر</button>
-    </form>
-    {% if demo and not hosted %}<p class="demo-note">كود التجربة <b dir="ltr">talabat-demo</b></p>{% endif %}
   </section>
   {% endif %}
 </main>

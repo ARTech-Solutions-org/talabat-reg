@@ -5,6 +5,9 @@ const form = document.querySelector("#ticket-form");
 const registerPanel = document.querySelector("#register-panel");
 const passPanel = document.querySelector("#pass-panel");
 const passQR = document.querySelector("#pass-qr");
+const passId = document.querySelector("#pass-id");
+const passTitle = document.querySelector("#pass-title");
+const footer = document.querySelector("#attendee-foot");
 const error = document.querySelector("#ticket-error");
 const submit = form.querySelector("button");
 const submitLabel = submit.querySelector("span");
@@ -12,10 +15,19 @@ const submitLabel = submit.querySelector("span");
 function showTicket(ticket, moveFocus = true) {
   passQR.src = ticket.qr;
   document.querySelector("#pass-name").textContent = ticket.name;
+  passId.textContent = ticket.id ? `ID · ${ticket.id}` : "";
+  passId.hidden = !ticket.id;
+  passTitle.textContent = moveFocus ? "كارتك جاهز!" : "كارتك مستنيك!";
+  document.querySelector("#pass-intro").textContent = moveFocus ? "نشوفك في الإيفنت يا بطل!" : "احتفظنا بكارتك على الجهاز ده.";
   document.querySelector("#pass-download").href = ticket.qr;
   registerPanel.hidden = true;
   passPanel.hidden = false;
-  if (moveFocus) document.querySelector("#pass-title").focus();
+  footer.dataset.step = "ticket";
+  playScreenMotion(passPanel, { burst: true });
+  if (moveFocus) {
+    passTitle.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 }
 
 function isTicket(ticket) {
@@ -29,6 +41,7 @@ try {
 } catch {
   // Registration also works when the browser blocks storage.
 }
+if (!registerPanel.hidden) playScreenMotion(registerPanel);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -63,7 +76,7 @@ form.addEventListener("submit", async (event) => {
     error.textContent = "في مشكلة في الاتصال. جرّب تاني.";
   } finally {
     submit.disabled = false;
-    submitLabel.textContent = "طلّع تذكرتي";
+    submitLabel.textContent = "استلم كارت الدخول";
   }
   error.hidden = false;
 });
@@ -76,8 +89,11 @@ document.querySelector("#forget-pass").addEventListener("click", () => {
   }
   passQR.removeAttribute("src");
   document.querySelector("#pass-name").textContent = "";
+  passId.textContent = "";
   document.querySelector("#pass-download").removeAttribute("href");
   passPanel.hidden = true;
   registerPanel.hidden = false;
+  footer.dataset.step = "registration";
+  playScreenMotion(registerPanel);
   form.querySelector("input").focus();
 });

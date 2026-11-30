@@ -1,0 +1,143 @@
+"""Exercise the camera loop and real check-in API with repeatable camera frames."""
+
+import os
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+from flask import request
+from playwright.sync_api import expect, sync_playwright
+from werkzeug.serving import WSGIRequestHandler, make_server
+
+from app import DEMO_KEY, ROOT, create_app
+
+
+CAMERA_FIXTURE = """
+window.BarcodeDetector = undefined;
+window.VideoFrame = undefined;
+
+const source = document.createElement('canvas');
+source.width = 1280;
+source.height = 720;
+const context = source.getContext('2d');
+context.fillStyle = '#fff';
+context.fillRect(0, 0, 1280, 720);
+
+const track = { addEventListener() {}, stop() {} };
+Object.defineProperty(navigator, 'mediaDevices', { value: {
+  getUserMedia: async () => ({ getTracks: () => [track], getVideoTracks: () => [track] })
+}});
+Object.defineProperties(HTMLVideoElement.prototype, {
+  srcObject: { set() {} },
+  videoWidth: { get: () => 1280 },
+  videoHeight: { get: () => 720 },
+  readyState: { get: () => 4 },
+  requestVideoFrameCallback: { value: callback => setTimeout(() => {
+    const now = performance.now();
+    callback(now, { mediaTime: now / 1000 });
+  }, 33) },
+  cancelVideoFrameCallback: { value: clearTimeout },
+  play: { value: async () => {} },
+});
+
+const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+CanvasRenderingContext2D.prototype.drawImage = function (image, ...dimensions) {
+  return drawImage.call(this, image instanceof HTMLVideoElement ? source : image, ...dimensions);
+};
+
+window.showTestTicket = async (url, left) => {
+  const qr = new Image();
+  qr.src = url;
+  await qr.decode();
+  context.fillRect(0, 0, 1280, 720);
+  context.drawImage(qr, left, 220, 280, 280);
+  window.ticketShownAt = performance.now();
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const result = document.querySelector('#scan-result');
+  if (result) new MutationObserver(() => {
+    if (!result.hidden) window.resultShownAt = performance.now();
+  }).observe(result, { attributes: true, attributeFilter: ['hidden'] });
+});
+"""
+
+
+class QuietRequests(WSGIRequestHandler):
+    def log_request(self, *args):
+        pass
+
+
+class ScannerBrowserTest(unittest.TestCase):
+    def check_browser(self, engine, *, slow_wasm=False):
+        with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
+            app = create_app(ROOT / "demo-roster.csv", Path(temp) / "demo.sqlite3",
+                             DEMO_KEY, demo=True, secure_cookie=False)
+            if slow_wasm:
+                @app.before_request
+                def delay_wasm():
+                    if request.path.endswith(".wasm"):
+                        time.sleep(3)
+
+            client = app.test_client()
+            tickets = [client.post("/api/ticket", json={"id": employee_id, "name": name}).json["qr"]
+                       for employee_id, name in [("1001", "أحمد علي"), ("1002", "سارة محمود")]]
+            server = make_server("127.0.0.1", 0, app, threaded=True, request_handler=QuietRequests)
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                executable = os.getenv(f"PLAYWRIGHT_{engine.upper()}_EXECUTABLE")
+                browser = getattr(playwright, engine).launch(executable_path=executable)
+                phone = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+                phone.add_init_script(CAMERA_FIXTURE)
+                page = phone.new_page()
+                if not slow_wasm:
+                    page.route("**/static/vendor/jsQR.js", lambda route: route.abort())
+
+                base_url = f"http://127.0.0.1:{server.server_port}"
+                login = phone.request.post(base_url + "/api/usher/login", data={"key": DEMO_KEY})
+                self.assertTrue(login.ok)
+                loaded = []
+                page.on("response", lambda response: loaded.append(response.url) if response.ok else None)
+                if slow_wasm:
+                    page.goto(base_url + "/scan")
+                else:
+                    with page.expect_response(lambda res: res.url.endswith(".wasm")) as response:
+                        page.goto(base_url + "/scan")
+                    self.assertTrue(response.value.ok)
+                page.locator("#camera-toggle").click()
+                expect(page.locator("#camera-stop")).to_be_visible()
+
+                cases = [(tickets[0], 500, "مندوب توصيل")]
+                if not slow_wasm:
+                    cases.append((tickets[1], 72, "موظف"))
+                for qr, left, role in cases:
+                    page.evaluate("([qr, left]) => window.showTestTicket(qr, left)", [qr, left])
+                    expect(page.locator("#scan-result")).to_be_visible(timeout=5000)
+                    expect(page.locator("#result-title")).to_have_text(role)
+                    latency = round(page.evaluate("window.resultShownAt - window.ticketShownAt"))
+                    print(f"{engine} {'slow WASM' if slow_wasm else 'WASM'} x={left}: {latency} ms")
+                    if slow_wasm:
+                        self.assertTrue(any(url.endswith("/jsQR.js") for url in loaded))
+                        self.assertFalse(any(url.endswith(".wasm") for url in loaded))
+                        self.assertLess(latency, 2200)
+                        page.wait_for_event("requestfinished", predicate=lambda sent: sent.url.endswith(".wasm"),
+                                            timeout=5000)
+                    page.locator("#result-close").click()
+                    expect(page.locator("#scan-result")).to_be_hidden()
+                browser.close()
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()
+
+    def test_chromium_wasm(self):
+        self.check_browser("chromium")
+
+    def test_webkit_wasm(self):
+        self.check_browser("webkit")
+
+    def test_webkit_slow_wasm_uses_jsqr(self):
+        self.check_browser("webkit", slow_wasm=True)

@@ -1,0 +1,6 @@
+{% macro brand(light=false, orange=false) -%}
+<a class="brand" href="{{ url_for('registration_page') }}" aria-label="طلبات، صفحة التسجيل">
+  <img class="brand-latin" src="{{ url_for('static', filename='campaign/talabat-' ~ ('cream' if orange else 'orange') ~ '.svg') }}" width="49" height="38" alt="">
+  <img class="brand-arabic" src="{{ url_for('static', filename='campaign/talabat-ar-' ~ ('cream' if light else 'dark') ~ '.svg') }}" width="54" height="24" alt="">
+</a>
+{%- endmacro %}

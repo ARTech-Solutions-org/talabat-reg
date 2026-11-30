@@ -22,8 +22,12 @@ from waitress import serve
 
 
 ROOT = Path(__file__).resolve().parent
-TOKEN = re.compile(r"TB1\.[A-Za-z0-9_-]{32}")
+TOKEN = re.compile(r"TB1\.[A-Za-z0-9_-]{32}|TB2\.[A-Z2-7]{26}")
 DEMO_KEY = "talabat-demo"
+
+
+def compact_token(raw):
+    return "TB2." + base64.b32encode(raw).decode("ascii").rstrip("=")
 
 
 def normalize_id(value):
@@ -79,9 +83,9 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         if hosted:
             # A demo QR has the same token in every function instance. Check-ins are temporary.
             hosted_tokens = [
-                (employee_id, "TB1." + base64.urlsafe_b64encode(
-                    hmac.digest(usher_key.encode(), f"vercel-demo:{employee_id}".encode(), "sha256")[:24]
-                ).decode("ascii"))
+                (employee_id, compact_token(
+                    hmac.digest(usher_key.encode(), f"vercel-demo:{employee_id}".encode(), "sha256")[:16]
+                ))
                 for employee_id in roster
             ]
             db.executemany("INSERT OR IGNORE INTO tickets (employee_id, token) VALUES (?, ?)", hosted_tokens)
@@ -119,7 +123,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "camera=(self), microphone=()"
-        if request.path == "/static/qr-worker.js":
+        if request.path == "/static/scanner/worker.js":
             policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'"
         else:
             policy = "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -162,16 +166,16 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         with connect() as db, db:
             if not hosted:
                 db.execute("INSERT INTO tickets (employee_id, token) VALUES (?, ?) ON CONFLICT(employee_id) DO NOTHING",
-                           (employee_id, "TB1." + secrets.token_urlsafe(24)))
+                           (employee_id, compact_token(secrets.token_bytes(16))))
             token = db.execute("SELECT token FROM tickets WHERE employee_id = ?", (employee_id,)).fetchone()[0]
 
         qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=15, border=4)
         qr.add_data(token)
         qr.make(fit=True)
         with io.BytesIO() as image:
-            qr.make_image(fill_color="black", back_color="white").save(image)
+            qr.make_image(fill_color="#411517", back_color="white").save(image)
             png = base64.b64encode(image.getvalue()).decode("ascii")
-        return jsonify(name=person[0], qr=f"data:image/png;base64,{png}")
+        return jsonify(id=employee_id, name=person[0], qr=f"data:image/png;base64,{png}")
 
     @app.post("/api/usher/login")
     def login():
@@ -210,8 +214,8 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
                                  (now, token)).rowcount
 
         if not updated:
-            return jsonify(status="used"), 409
-        return jsonify(status="accepted", name=person[0], role=person[1], color=person[2])
+            return jsonify(status="used", id=row[0], name=person[0]), 409
+        return jsonify(status="accepted", id=row[0], name=person[0], role=person[1], color=person[2])
 
     return app
 

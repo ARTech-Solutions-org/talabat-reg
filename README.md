@@ -1,4 +1,4 @@
-# حكاية تقدير · Talabat event check-in
+# حكاية بتقدير · Talabat event check-in
 
 صفحة تسجيل الحضور بتطابق الرقم التعريفي والاسم مع كشف الإيفنت وتطلع تذكرة QR. المشارك يقدر يحملها PNG، وتفضل ظاهرة على نفس المتصفح بعد ما يقفل الصفحة ويفتحها تاني طالما بيانات الموقع محفوظة.
 
@@ -15,12 +15,27 @@ python -m venv .venv
 - [صفحة التسجيل](http://localhost:8000/) تقبل الأمثلة `1001` / `أحمد علي` و`1002` / `سارة محمود` و`1003` / `نور حسن`.
 - [بوابة فريق الدخول](http://localhost:8000/scan) تفتح بالكود `talabat-demo` في وضع التجربة.
 - شغّل الكاميرا من البوابة أو استخدم سكانر USB/Bluetooth يكتب الكود كلوحة مفاتيح ويبعث Enter في الآخر. الكاميرا بتحلل الكود داخل المتصفح.
-- أول اسكان بيعرض وظيفة صاحب التذكرة على كامل الشاشة لمدة ٤ ثواني. الاسكان المتكرر بيعرض رسالة إن الدخول اتسجّل قبل كده.
+- أول اسكان بيعرض وظيفة صاحب التذكرة على كامل الشاشة لمدة ٣ ثواني. الاسكان المتكرر بيعرض رسالة إن الدخول اتسجّل قبل كده.
 - لو عايز تبدأ تجربة مستقلة بسجل دخول فاضي، شغّل `app.py --demo --db instance/demo-new.sqlite3` باسم ملف جديد.
 
-## سرعة السكانر على الآيفون
+## السكانر على Android وiPhone
 
-شغّل `/scan` في Safari من رابط HTTPS واسمح بالكاميرا. الشاشة بتطلب الكاميرا الخلفية، وتقرأ أول فريم متاح من وسط الصورة، وبترجع لكل مساحة الصورة دوريًا علشان تلتقط الأكواد خارج الإطار. محرك ZXing WebAssembly بيتحمّل مع فتح بوابة الدخول وبيحلل الصورة في Web Worker. المتصفحات اللي بتدعم قارئ QR مدمج تقدر تستخدمه مباشرة. jsQR احتياطي لو WebAssembly مش متاح. الفيديو بيفضل داخل الجهاز، والسيرفر بيستقبل رمز التذكرة للتحقق.
+شغّل `/scan` على Safari في iPhone أو Chrome في Android من رابط HTTPS واسمح بالكاميرا. السكانر يبدأ من وسط الفريم ويفحص كل الصورة كل رابع قراءة. بيستخدم `BarcodeDetector` لو المتصفح أعلن دعم QR، أو ZXing WebAssembly داخل Web Worker. المتصفحات اللي تدعم نقل `VideoFrame` بتجهّز صورة الاسكان جوّه الـWorker كمان. لو تحميل WebAssembly اتأخر، jsQR يبدأ القراءة، وبعد جاهزية ZXing بتكمل القراءة عليه. الفيديو بيفضل داخل الجهاز، والسيرفر بيستقبل رمز التذكرة للتحقق.
+
+## ترتيب الملفات
+
+- `app.py` لخدمة Flask والتحقق من التذاكر، و`templates/` لشاشات التسجيل والبوابة.
+- `public/static/scanner/` فيه واجهة السكانر، جدولة الفريمات، اختيار القارئ والـWorker.
+- `public/static/campaign/` فيه الرسومات المستخدمة فعلًا. الفولدر الأصلي `Talabat_Event_Design` ونسخته المضغوطة بيفضلوا مراجع محلية.
+- `tests/` فيه اختبار قراءة QR على Chromium وWebKit بفريمات محاكاة، بما فيها حالة تأخر تحميل محرك القراءة.
+
+شغّل اختبار السكانر بعد تثبيت Playwright ومتصفحاته:
+
+```powershell
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe -m playwright install chromium webkit
+.venv\Scripts\python.exe -m unittest discover -s tests -p test_scanner_browser.py
+```
 
 ## GitHub وVercel
 
@@ -49,4 +64,4 @@ python -m venv .venv
 
 شغّل نسخة واحدة من الخدمة لكل إيفنت، على قرص دائم يحفظ قاعدة SQLite. كل أجهزة الاسكان لازم تفتح نفس التطبيق عشان تشترك في سجل الدخول. لإيفنت جديد استخدم ملف قاعدة بيانات جديد وعنوانًا مختلفًا لو هيتم إعادة استخدام الأجهزة، لأن المتصفح بيحتفظ بالتذكرة حسب عنوان الموقع.
 
-رسومات الواجهة مأخوذة من ملف Illustrator الموجود مع المشروع. تراخيص قارئ QR موجودة في [ZXing WASM](public/static/vendor/zxing-3.1.8/LICENSE.txt) و[ZXing-C++](public/static/vendor/zxing-3.1.8/ZXing-C++-LICENSE.txt) و[jsQR](public/static/vendor/jsQR-LICENSE.txt).
+الواجهة مبنية على الشاشات والرسومات المرفقة في `Talabat_Event_Design`. ملفات الرسم المستخدمة وقت التشغيل موجودة في `public/static/campaign/`. التراخيص المرفقة [ZXing WASM](public/static/vendor/zxing-3.1.8/LICENSE.txt) و[ZXing-C++](public/static/vendor/zxing-3.1.8/ZXing-C++-LICENSE.txt) و[jsQR](public/static/vendor/jsQR-LICENSE.txt) و[Noto Sans Arabic](public/static/fonts/OFL.txt).

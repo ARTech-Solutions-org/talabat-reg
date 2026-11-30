@@ -7,3 +7,5 @@ instance/
 *.db
 *.sqlite*
 roster*.csv
+/Talabat_Event_Design/
+/Talabat_Event_Design.zip

@@ -1,8 +1,11 @@
 .git/
 .venv/
 instance/
+tests/
 .env*
 *.ai
+Talabat_Event_Design/
+Talabat_Event_Design.zip
 *.db
 *.sqlite*
 roster*.csv
