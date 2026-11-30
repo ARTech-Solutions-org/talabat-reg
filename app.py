@@ -64,7 +64,7 @@ def load_roster(path):
     return roster
 
 
-def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cookie=True, hosted=False):
+def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cookie=True, hosted=False, flask_app=None):
     if not usher_key or (not demo and len(usher_key) < 16):
         raise ValueError("Set USHER_ACCESS_KEY to a shared random key of at least 16 characters")
 
@@ -90,7 +90,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
             ]
             db.executemany("INSERT OR IGNORE INTO tickets (employee_id, token) VALUES (?, ?)", hosted_tokens)
 
-    app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+    app = flask_app if flask_app is not None else Flask(__name__, static_folder="public/static", static_url_path="/static")
     app.config.update(
         SECRET_KEY=hmac.digest(usher_key.encode(), b"talabat-usher-session", "sha256"),
         SESSION_COOKIE_NAME="talabat_usher",
@@ -220,10 +220,10 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
     return app
 
 
-def create_hosted_app():
+def create_hosted_app(flask_app=None):
     key = os.environ.get("USHER_ACCESS_KEY", "")
     if os.environ.get("TALABAT_VERCEL_DEMO") != "1" or not 16 <= len(key) <= 180:
-        unavailable = Flask(__name__, static_folder=None)
+        unavailable = flask_app if flask_app is not None else Flask(__name__, static_folder=None)
 
         @unavailable.get("/")
         @unavailable.get("/scan")
@@ -234,11 +234,14 @@ def create_hosted_app():
 
     database_id = hmac.digest(key.encode(), b"talabat-hosted-demo-db", "sha256")[:12].hex()
     database = Path(tempfile.gettempdir()) / f"talabat-demo-{database_id}.sqlite3"
-    return create_app(ROOT / "demo-roster.csv", database, key, demo=True, hosted=True)
+    return create_app(ROOT / "demo-roster.csv", database, key, demo=True, hosted=True, flask_app=flask_app)
 
+
+# Vercel's Flask detector looks for a module-level Flask assignment.
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 
 if __name__ != "__main__":
-    app = create_hosted_app()
+    create_hosted_app(app)
 else:
     parser = argparse.ArgumentParser(description="Talabat event check-in")
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -251,12 +254,13 @@ else:
     args = parser.parse_args()
     database = args.db or ROOT / "instance" / ("demo.sqlite3" if args.demo else "event.sqlite3")
     try:
-        app = create_app(
+        create_app(
             ROOT / "demo-roster.csv" if args.demo else args.roster,
             database,
             DEMO_KEY if args.demo else os.environ.get("USHER_ACCESS_KEY"),
             demo=args.demo,
             secure_cookie=not args.demo,
+            flask_app=app,
         )
     except (OSError, ValueError) as error:
         parser.error(str(error))
