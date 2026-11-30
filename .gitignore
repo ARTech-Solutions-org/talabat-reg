@@ -1,11 +1,40 @@
-__pycache__/
+# Python environments and generated files
 .venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local configuration, data, and logs
 .env
 .env.*
-.vercel/
-instance/
+/.vercel/
+/instance/
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
 *.sqlite*
 roster*.csv
+*.log
+
+# Browser test artifacts
+/playwright-report/
+/test-results/
+
+# Editor and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Design references kept outside the app source
+*.ai
 /Talabat_Event_Design/
 /Talabat_Event_Design.zip
