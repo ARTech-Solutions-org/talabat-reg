@@ -80,20 +80,3 @@ form.addEventListener("submit", async (event) => {
   }
   error.hidden = false;
 });
-
-document.querySelector("#forget-pass").addEventListener("click", () => {
-  try {
-    localStorage.removeItem(storageKey);
-  } catch {
-    // The current ticket can still be cleared from the page.
-  }
-  passQR.removeAttribute("src");
-  document.querySelector("#pass-name").textContent = "";
-  passId.textContent = "";
-  document.querySelector("#pass-download").removeAttribute("href");
-  passPanel.hidden = true;
-  registerPanel.hidden = false;
-  footer.dataset.step = "registration";
-  playScreenMotion(registerPanel);
-  form.querySelector("input").focus();
-});

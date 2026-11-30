@@ -90,7 +90,6 @@ a { color: inherit; }
   margin-top: auto; padding: 13px 22px max(16px, env(safe-area-inset-bottom)); display: flex;
   justify-content: space-between; align-items: center; gap: 7px; color: #795d58; font-size: .75rem;
 }
-.text-button { text-underline-offset: 3px; }
 .step-indicator { display: flex; gap: 4px; }
 .step-indicator i { display: block; height: 5px; width: 18px; border-radius: 10px; background: #bca89d; }
 .foot[data-step="registration"] .step-indicator i:first-child,
@@ -124,12 +123,7 @@ a { color: inherit; }
 }
 .download { margin: 16px 24px 0; }
 .download .cta { color: var(--ink); background: var(--orange); box-shadow: 0 4px var(--ink); }
-.notice { padding: 0 24px; margin: 12px auto 4px; color: var(--muted); text-align: center; font-size: .8125rem; line-height: 1.55; }
-.thank-sticker { margin-inline: auto; transform: rotate(4deg); }
-.text-button {
-  display: block; margin: 2px auto 0; padding: 5px 10px; border: 0; background: none;
-  color: var(--muted); font-size: .8125rem; text-decoration: underline;
-}
+.thank-sticker { margin: 14px auto 0; transform: rotate(4deg); }
 
 .scanner { background: var(--ink); color: var(--cream); }
 .scan-content { display: flex; flex: 1; flex-direction: column; }
@@ -276,7 +270,6 @@ a { color: inherit; }
 .motion-enter .pass { animation: ticket-reveal .75s .09s cubic-bezier(.16, 1.05, .3, 1) both; }
 .motion-enter .pass-qr { animation: qr-reveal .45s .46s both; }
 .motion-enter .download { animation: rise .5s .55s both; }
-.motion-enter .notice { animation: rise .4s .62s both; }
 .motion-enter .thank-sticker { animation: sticker-pop .65s .53s cubic-bezier(.16, 1.5, .3, 1) both; }
 
 .motion-enter :is(.scan-title, .scan-tools) { animation: rise .5s .08s both; }
