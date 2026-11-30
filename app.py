@@ -146,6 +146,18 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
     def scanner_page():
         return render_template("scanner.html", authorized=session.get("usher", False), demo=demo, hosted=hosted)
 
+    @app.post("/api/registration/check-id")
+    def check_registration_id():
+        employee_id = payload().get("id")
+        if not isinstance(employee_id, str) or not employee_id.strip() or len(employee_id) > 64:
+            return jsonify(error="invalid"), 400
+        if not allow_attempt("registration-id", 20):
+            return jsonify(error="rate"), 429
+        if normalize_id(employee_id) not in roster:
+            allow_attempt("registration-id", 20, failed=True)
+            return jsonify(error="unknown"), 422
+        return jsonify(ok=True)
+
     @app.post("/api/ticket")
     def issue_ticket():
         data = payload()
