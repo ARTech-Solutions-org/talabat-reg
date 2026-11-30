@@ -27,10 +27,6 @@ button { cursor: pointer; }
 button:disabled { opacity: .65; cursor: progress; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid #847f12; outline-offset: 3px; }
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
 .screen {
   display: flex; flex-direction: column; width: min(100%, 442px); margin-inline: auto;
   min-height: 100svh; background: var(--cream); overflow: clip;
@@ -94,7 +90,7 @@ a { color: inherit; }
   margin-top: auto; padding: 13px 22px max(16px, env(safe-area-inset-bottom)); display: flex;
   justify-content: space-between; align-items: center; gap: 7px; color: #795d58; font-size: .75rem;
 }
-.foot a, .text-button { text-underline-offset: 3px; }
+.text-button { text-underline-offset: 3px; }
 .step-indicator { display: flex; gap: 4px; }
 .step-indicator i { display: block; height: 5px; width: 18px; border-radius: 10px; background: #bca89d; }
 .foot[data-step="registration"] .step-indicator i:first-child,
@@ -177,25 +173,13 @@ a { color: inherit; }
   background: var(--lime); box-shadow: 0 0 13px var(--lime);
 }
 .camera:has(video:not([hidden])) .scanline { opacity: .55; }
-.camera-label {
-  position: absolute; bottom: 12px; color: #f4ede3; background: #2c1112c9;
-  border-radius: 4px; padding: 3px 7px; font-size: .625rem; letter-spacing: .11em;
+.scan-tools { padding: 0 17px; }
+.scan-tools .scan-primary {
+  width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--lime); border-radius: 8px;
+  background: var(--lime); color: var(--ink); font-size: .875rem; font-weight: 800;
 }
-.scan-tools { padding: 0 17px; display: flex; gap: 8px; }
-.scan-tools button, .scan-form button {
-  min-height: 44px; padding: 8px 10px; border: 1px solid #a37b71; border-radius: 8px;
-  background: #5d3231; color: var(--cream); font-size: .875rem; font-weight: 800;
-}
-.scan-tools button { flex: 1; }
-.scan-tools .scan-primary { background: var(--lime); color: var(--ink); border-color: var(--lime); }
 .camera-status { margin: 8px 18px 0; color: #f8dcd2; line-height: 1.55; font-size: .8125rem; text-align: right; }
 .camera-status:empty { display: none; }
-.scan-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 10px 17px 0; }
-.scan-form input {
-  min-width: 0; min-height: 44px; border: 1px solid #a37b71; border-radius: 8px;
-  padding: 8px 10px; color: var(--cream); background: #301112; font-size: 1rem;
-}
-.scan-form input::placeholder { opacity: 1; color: #d7b6ab; font-size: .8125rem; }
 .scan-foot {
   border-top: 1px solid #f4ede333; margin-top: 17px; padding: 13px 19px max(14px, env(safe-area-inset-bottom));
   display: flex; justify-content: space-between; align-items: center; color: #e0c4b8; font-size: .75rem;

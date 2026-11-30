@@ -36,10 +36,6 @@ if (login) {
     feedback.hidden = false;
   });
 } else {
-  const form = document.querySelector("#scan-form");
-  const field = document.querySelector("#scan-input");
-  const scanButton = form.querySelector("button");
-  const externalToggle = document.querySelector("#external-toggle");
   const result = document.querySelector("#scan-result");
   const resultContent = document.querySelector("#result-content");
   const resultCount = document.querySelector("#result-count");
@@ -60,12 +56,8 @@ if (login) {
   const camera = createCameraReader(video, () => !scanning && result.hidden && !document.hidden,
     observeCode, () => {
       stopCamera();
-      cameraStatus.textContent = "قارئ الكاميرا مش متاح. جرّب تشغّل الكاميرا تاني أو استخدم السكانر الخارجي.";
+      cameraStatus.textContent = "قارئ الكاميرا مش متاح. جرّب تشغّل الكاميرا تاني.";
     });
-
-  function focusInput() {
-    if (!form.hidden && matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
-  }
 
   function dismissResult() {
     clearInterval(resultTimer);
@@ -73,7 +65,7 @@ if (login) {
     content.inert = false;
     emptySince = undefined;
     playScreenMotion(content);
-    focusInput();
+    (stopButton.hidden ? startButton : stopButton).focus({ preventScroll: true });
   }
 
   function showResult({ tone, title, status = "", message = "", pass, duplicate = false }) {
@@ -118,8 +110,6 @@ if (login) {
   async function checkIn(token) {
     if (!token || scanning || !result.hidden) return;
     scanning = true;
-    scanButton.disabled = true;
-    field.value = "";
     try {
       const response = await post("/api/check-in", { token });
       if (response.status === 401) {
@@ -141,7 +131,6 @@ if (login) {
       showResult({ tone: "warning", title: "مشكلة في الاتصال", message: "جرّب الاسكان تاني." });
     } finally {
       scanning = false;
-      scanButton.disabled = false;
     }
   }
 
@@ -173,12 +162,12 @@ if (login) {
     cameraStatus.textContent = "";
     previousToken = undefined;
     emptySince = undefined;
-    if (restoreFocus) focusInput();
+    if (restoreFocus) startButton.focus({ preventScroll: true });
   }
 
   startButton.addEventListener("click", async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      cameraStatus.textContent = "الكاميرا مش متاحة هنا. استخدم السكانر الخارجي أو افتح الصفحة عبر HTTPS.";
+      cameraStatus.textContent = "الكاميرا مش متاحة هنا. افتح الصفحة برابط HTTPS.";
       return;
     }
     startButton.disabled = true;
@@ -204,7 +193,7 @@ if (login) {
       track?.addEventListener("ended", () => {
         if (requestId !== cameraRequest) return;
         stopCamera();
-        cameraStatus.textContent = "الكاميرا اتقفلت. شغّلها تاني أو استخدم السكانر الخارجي.";
+        cameraStatus.textContent = "الكاميرا اتقفلت. شغّلها تاني.";
       }, { once: true });
       if (track?.getCapabilities?.().focusMode?.includes("continuous")) {
         track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
@@ -213,11 +202,11 @@ if (login) {
       startButton.hidden = true;
       stopButton.hidden = false;
       camera.start();
-      focusInput();
+      stopButton.focus({ preventScroll: true });
     } catch {
       if (requestId === cameraRequest) {
         stopCamera();
-        cameraStatus.textContent = "مقدرناش نشغّل الكاميرا. اتأكد من إذن الكاميرا أو استخدم السكانر الخارجي.";
+        cameraStatus.textContent = "مقدرناش نشغّل الكاميرا. اتأكد من إذن الكاميرا وجرّب تاني.";
       }
     } finally {
       startButton.disabled = false;
@@ -226,10 +215,6 @@ if (login) {
 
   stopButton.addEventListener("click", () => stopCamera());
   window.addEventListener("pagehide", () => stopCamera({ restoreFocus: false }));
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    checkIn(field.value.trim());
-  });
   document.querySelector("#result-close").addEventListener("click", dismissResult);
   result.addEventListener("keydown", (event) => {
     if (event.key === "Escape") dismissResult();
@@ -247,21 +232,9 @@ if (login) {
     }
   });
 
-  function toggleExternal(open) {
-    form.hidden = !open;
-    externalToggle.setAttribute("aria-expanded", String(open));
-  }
-
-  toggleExternal(matchMedia("(pointer: fine)").matches);
-  externalToggle.addEventListener("click", () => {
-    const open = form.hidden;
-    toggleExternal(open);
-    if (open) field.focus({ preventScroll: true });
-  });
   for (const src of roleArt) {
     const image = new Image();
     image.fetchPriority = "low";
     image.src = src;
   }
-  focusInput();
 }

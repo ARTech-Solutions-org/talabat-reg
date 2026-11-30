@@ -38,7 +38,7 @@ Object.defineProperties(HTMLVideoElement.prototype, {
     const now = performance.now();
     callback(now, { mediaTime: now / 1000 });
   }, 33) },
-  cancelVideoFrameCallback: { value: clearTimeout },
+  cancelVideoFrameCallback: { value: handle => clearTimeout(handle) },
   play: { value: async () => {} },
 });
 
@@ -93,10 +93,15 @@ class ScannerBrowserTest(unittest.TestCase):
                 phone = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
                 phone.add_init_script(CAMERA_FIXTURE)
                 page = phone.new_page()
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
                 if not slow_wasm:
                     page.route("**/static/vendor/jsQR.js", lambda route: route.abort())
 
                 base_url = f"http://127.0.0.1:{server.server_port}"
+                registration = phone.request.get(base_url + "/")
+                self.assertTrue(registration.ok)
+                self.assertNotIn('href="/scan"', registration.text())
                 login = phone.request.post(base_url + "/api/usher/login", data={"key": DEMO_KEY})
                 self.assertTrue(login.ok)
                 loaded = []
@@ -107,6 +112,9 @@ class ScannerBrowserTest(unittest.TestCase):
                     with page.expect_response(lambda res: res.url.endswith(".wasm")) as response:
                         page.goto(base_url + "/scan")
                     self.assertTrue(response.value.ok)
+                expect(page.locator(".scan-tools button:visible")).to_have_count(1)
+                expect(page.locator(".scan-card input")).to_have_count(0)
+                expect(page.get_by_text("CAMERA / SCAN AREA", exact=True)).to_have_count(0)
                 page.locator("#camera-toggle").click()
                 expect(page.locator("#camera-stop")).to_be_visible()
 
@@ -127,6 +135,10 @@ class ScannerBrowserTest(unittest.TestCase):
                                             timeout=5000)
                     page.locator("#result-close").click()
                     expect(page.locator("#scan-result")).to_be_hidden()
+                page.locator("#camera-stop").click()
+                expect(page.locator("#camera-toggle")).to_be_visible()
+                expect(page.locator("#camera-video")).to_be_hidden()
+                self.assertFalse(errors, errors)
                 browser.close()
             finally:
                 server.shutdown()

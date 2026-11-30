@@ -22,7 +22,6 @@
     <section class="scan-card" aria-labelledby="scan-title">
       <div class="scan-title" dir="rtl">
         <h1 id="scan-title">امسح كود الدخول</h1>
-        <p>وجّه السكانر للـ QR الخاص بالضيف.</p>
       </div>
       <div class="camera" id="camera-frame">
         <video id="camera-video" muted playsinline autoplay hidden></video>
@@ -30,19 +29,12 @@
           <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
           <i class="scanline"></i>
         </div>
-        <span class="camera-label" lang="en">CAMERA / SCAN AREA</span>
       </div>
       <div class="scan-tools">
         <button class="scan-primary" id="camera-toggle" type="button">شغّل الكاميرا</button>
         <button class="scan-primary" id="camera-stop" type="button" hidden>اقفل الكاميرا</button>
-        <button id="external-toggle" type="button" aria-controls="scan-form" aria-expanded="true">سكانر خارجي</button>
       </div>
       <p id="camera-status" class="camera-status" role="status"></p>
-      <form id="scan-form" class="scan-form" dir="rtl">
-        <label class="sr-only" for="scan-input">كود التذكرة</label>
-        <input id="scan-input" type="text" placeholder="امسح بالسكانر أو الصق الكود" maxlength="180" spellcheck="false" autocomplete="off" enterkeyhint="go" required>
-        <button type="submit">تحقّق</button>
-      </form>
     </section>
     <footer class="scan-foot"><span lang="en">GATE 01 / USHER VIEW</span><button id="usher-logout" type="button">تسجيل الخروج</button></footer>
     {% else %}
