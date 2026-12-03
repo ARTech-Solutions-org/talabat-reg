@@ -49,12 +49,12 @@ a { color: inherit; }
 .register-screen[data-step="name"], .foot[data-step="name"] { background: var(--ink); }
 .register-screen[data-step="name"] .hero { height: clamp(152px, 38vw, 169px); }
 .register-screen[data-step="name"] .hero-logo {
-  position: absolute; width: 34%; left: auto; right: 3%; top: 50%; margin: 0; translate: 0 -50%;
+  position: absolute; width: 37%; left: auto; right: 3%; top: calc(50% - 6px); margin: 0; translate: 0 -50%;
 }
 .register-screen[data-step="name"] .ride-track { position: absolute; inset: auto auto 0 0; width: 33%; }
 .register-screen[data-step="name"] .hero-dash { background: repeating-linear-gradient(90deg, var(--cream) 0 8px, transparent 8px 17px); }
 .hero-logo {
-  position: relative; left: 12px; width: 50%; aspect-ratio: 615 / 325;
+  position: relative; top: -6px; left: 12px; width: 54%; aspect-ratio: 615 / 325;
   height: auto; margin: 0 auto 4px;
 }
 .ride-track {
