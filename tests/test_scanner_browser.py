@@ -18,7 +18,11 @@ from app import DEMO_KEY, ROOT, create_app
 
 
 CAMERA_FIXTURE = """
-window.BarcodeDetector = undefined;
+// Some devices advertise QR support but return an empty result for valid codes.
+window.BarcodeDetector = class {
+  static async getSupportedFormats() { return ['qr_code']; }
+  async detect() { return []; }
+};
 window.VideoFrame = undefined;
 
 const source = document.createElement('canvas');

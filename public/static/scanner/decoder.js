@@ -1,6 +1,6 @@
 "use strict";
 
-function openQRWorker() {
+function createQRDecoder() {
   const worker = new Worker("/static/scanner/worker.js");
   let complete;
   let stopped = false;
@@ -62,36 +62,4 @@ function openQRWorker() {
   }
 
   return { read, close };
-}
-
-function createQRDecoder() {
-  let native;
-  let worker;
-  const initialize = (async () => {
-    try {
-      const formats = await window.BarcodeDetector?.getSupportedFormats();
-      if (formats?.includes("qr_code")) native = new window.BarcodeDetector({ formats: ["qr_code"] });
-    } catch {
-      // A browser may expose the API without a working QR detector.
-    }
-    if (!native) worker = openQRWorker();
-  })();
-  initialize.catch(() => {});
-
-  async function read(video, crop, paint, thorough) {
-    await initialize;
-    if (native) {
-      try {
-        const { canvas } = paint();
-        const codes = await native.detect(canvas);
-        return codes[0]?.rawValue;
-      } catch {
-        native = undefined;
-      }
-    }
-    worker ??= openQRWorker();
-    return worker.read(video, crop, paint, thorough);
-  }
-
-  return { read, close: () => worker?.close() };
 }
