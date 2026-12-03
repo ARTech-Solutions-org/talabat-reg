@@ -97,16 +97,32 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
     schema = "talabat_demo" if demo else "talabat_event"
     tickets = f"{schema}.tickets" if database_url else "tickets"
     param = "%s" if database_url else "?"
+    pool = None
     if database_url:
-        import psycopg
+        from psycopg_pool import ConnectionPool
+
+        pool = ConnectionPool(
+            database_url,
+            kwargs={"connect_timeout": 5, "prepare_threshold": None, "autocommit": True},
+            min_size=1,
+            max_size=4,
+            timeout=6,
+            max_idle=60,
+            check=ConnectionPool.check_connection,
+            open=True,
+        )
 
     @contextmanager
-    def connect():
-        if database_url:
-            with psycopg.connect(database_url, connect_timeout=10, prepare_threshold=None) as db:
-                yield db
-        else:
+    def connect(*, transactional=True):
+        if pool is None:
             with closing(sqlite3.connect(database_path, timeout=10)) as db, db:
+                yield db
+            return
+        with pool.connection() as db:
+            if transactional:
+                with db.transaction():
+                    yield db
+            else:
                 yield db
 
     def ticket_token(employee_id):
@@ -285,14 +301,18 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         if not isinstance(token, str) or not TOKEN.fullmatch(token):
             return jsonify(status="invalid"), 404
 
-        with connect() as db:
-            row = db.execute(f"SELECT employee_id FROM {tickets} WHERE token = {param}", (token,)).fetchone()
+        with connect(transactional=False) as db:
+            row = db.execute(f"SELECT employee_id, checked_in_at FROM {tickets} WHERE token = {param}", (token,)).fetchone()
             person = roster.get(row[0]) if row else None
             if not person:
                 return jsonify(status="invalid"), 404
-            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            updated = db.execute(f"UPDATE {tickets} SET checked_in_at = {param} WHERE token = {param} AND checked_in_at IS NULL",
-                                 (now, token)).rowcount
+            updated = 0
+            if row[1] is None:
+                now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                updated = db.execute(
+                    f"UPDATE {tickets} SET checked_in_at = {param} WHERE token = {param} AND checked_in_at IS NULL",
+                    (now, token),
+                ).rowcount
 
         if not updated:
             return jsonify(status="used", id=row[0] if person[3] == "rider" else "", name=person[0]), 409
