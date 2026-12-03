@@ -3,7 +3,8 @@
 const storageKey = "talabat-event-ticket-v2";
 const idForm = document.querySelector("#id-form");
 const nameForm = document.querySelector("#ticket-form");
-const employeeId = document.querySelector("#employee-id");
+const riderId = document.querySelector("#employee-id");
+const employeeEmail = document.querySelector("#employee-email");
 const employeeName = document.querySelector("#employee-name");
 const editId = document.querySelector("#edit-id");
 const registerPanel = document.querySelector("#register-panel");
@@ -13,6 +14,7 @@ const passId = document.querySelector("#pass-id");
 const footer = document.querySelector("#attendee-foot");
 let verifiedId = "";
 let kind = "";
+let identifier = riderId;
 
 for (const button of idForm.querySelectorAll("[data-kind]")) {
   button.addEventListener("click", () => {
@@ -22,19 +24,17 @@ for (const button of idForm.querySelectorAll("[data-kind]")) {
     for (const option of idForm.querySelectorAll("[data-kind]")) {
       option.setAttribute("aria-pressed", String(option === button));
     }
-    document.querySelector("#identifier-field").hidden = false;
-    document.querySelector("#identifier-label").textContent = employee ? "الإيميل" : "الرقم التعريفي";
+    identifier = employee ? employeeEmail : riderId;
+    for (const input of [riderId, employeeEmail]) {
+      input.disabled = input !== identifier;
+      input.parentElement.hidden = input.disabled;
+    }
     document.querySelector("#confirmed-label").textContent = employee ? "الإيميل" : "الرقم التعريفي";
     editId.textContent = employee ? "تعديل الإيميل" : "تعديل الرقم";
-    employeeId.type = employee ? "email" : "text";
-    employeeId.autocomplete = employee ? "email" : "off";
-    employeeId.maxLength = employee ? 254 : 64;
-    employeeId.placeholder = employee ? "اكتب إيميلك" : "اكتب رقمك التعريفي";
-    employeeId.value = "";
-    employeeId.disabled = false;
+    identifier.value = "";
     document.querySelector("#id-error").hidden = true;
     idForm.querySelector('[type="submit"]').hidden = false;
-    employeeId.focus();
+    identifier.focus();
   });
 }
 
@@ -49,8 +49,8 @@ async function switchStep(toName) {
   });
   pairs.push({ first: outgoing.querySelector(".story-sticker").getBoundingClientRect(),
                target: incoming.querySelector(".story-sticker") });
-  const idSource = toName ? employeeId : idBadge;
-  const idTarget = toName ? idBadge : employeeId;
+  const idSource = toName ? identifier : idBadge;
+  const idTarget = toName ? idBadge : identifier;
   const firstId = idSource.getBoundingClientRect();
   const firstIdColor = getComputedStyle(idSource).backgroundColor;
   const track = registerPanel.querySelector(".ride-track");
@@ -104,7 +104,7 @@ async function switchStep(toName) {
     registerPanel.classList.remove("is-morphing");
   }
   incoming.inert = false;
-  (toName ? employeeName : employeeId).focus();
+  (toName ? employeeName : identifier).focus();
 }
 
 function showTicket(ticket, moveFocus = true) {
@@ -144,7 +144,7 @@ async function submitStep(event) {
   const submit = form.querySelector('[type="submit"]');
   if (submit.disabled || form.hidden || form.inert) return;
   if (!checkingId && !selfie.photo) return;
-  const field = checkingId ? employeeId : employeeName;
+  const field = checkingId ? identifier : employeeName;
   const error = form.querySelector('[role="alert"]');
   const label = submit.firstElementChild;
   const readyLabel = label.textContent;
@@ -155,7 +155,7 @@ async function submitStep(event) {
   editId.disabled = true;
   label.textContent = checkingId ? "بنراجع الرقم…" : "بنجهّز تذكرتك…";
   try {
-    const data = checkingId ? { id: employeeId.value.trim(), kind } : {
+    const data = checkingId ? { id: identifier.value.trim(), kind } : {
       id: verifiedId, name: employeeName.value.trim(), selfie: selfie.photo, kind
     };
     const response = await fetch(checkingId ? "/api/registration/check-id" : "/api/ticket", {

@@ -19,7 +19,7 @@
     </div>
     <div class="hero-dash" aria-hidden="true"></div>
     <div class="registration-steps">
-      <form id="id-form" class="registration-form" dir="rtl">
+      <form id="id-form" class="registration-form" dir="rtl" autocomplete="off">
         <div class="intro">
           <div class="intro-heading">
             <h1 id="register-title">حكايتك تبدأ هنا.</h1>
@@ -30,9 +30,16 @@
           <button type="button" data-kind="rider" aria-pressed="false">رايدر</button>
           <button type="button" data-kind="employee" aria-pressed="false">موظف</button>
         </div>
-        <div class="field" id="identifier-field" hidden>
-          <label for="employee-id" id="identifier-label">الرقم التعريفي</label>
-          <input id="employee-id" name="id" placeholder="اكتب رقمك التعريفي" maxlength="64" autocomplete="off" enterkeyhint="next" required disabled>
+        <div class="field" hidden>
+          <label for="employee-id">الرقم التعريفي</label>
+          <input id="employee-id" name="rider-id" placeholder="اكتب رقمك التعريفي" maxlength="64"
+                 inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+                 enterkeyhint="next" required disabled>
+        </div>
+        <div class="field" hidden>
+          <label for="employee-email">الإيميل</label>
+          <input id="employee-email" name="email" type="email" placeholder="اكتب إيميلك" maxlength="254"
+                 autocomplete="email" enterkeyhint="next" required disabled>
         </div>
         <p id="id-error" class="form-error" role="alert" hidden></p>
         <button class="cta" type="submit" hidden><span>كمّل</span><span aria-hidden="true">←</span></button>
