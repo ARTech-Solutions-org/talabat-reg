@@ -90,12 +90,8 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
     if not usher_key or (not demo and len(usher_key) < 16):
         raise ValueError("Set USHER_ACCESS_KEY to a shared random key of at least 16 characters")
 
-    roster = load_roster(roster_path)
     database_path = Path(database_path)
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    save_selfie = selfie_writer(database_path, local_demo=demo and not hosted, demo=demo)
-    schema = "talabat_demo" if demo else "talabat_event"
-    tickets = f"{schema}.tickets" if database_url else "tickets"
     param = "%s" if database_url else "?"
     pool = None
     if database_url:
@@ -125,6 +121,26 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
             else:
                 yield db
 
+    roster = None
+    if hosted and pool is not None:
+        with connect(transactional=False) as db:
+            if db.execute("SELECT to_regclass('talabat_event.roster') IS NOT NULL").fetchone()[0]:
+                roster = {
+                    identifier: (name, role, color, kind)
+                    for identifier, name, role, color, kind in db.execute(
+                        "SELECT employee_id, name, role, color, kind FROM talabat_event.roster"
+                    )
+                }
+                if not roster:
+                    raise ValueError("The hosted event roster is empty")
+                demo = False
+    if roster is None:
+        roster = load_roster(roster_path)
+
+    save_selfie = selfie_writer(database_path, local_demo=demo and not hosted, demo=demo)
+    schema = "talabat_demo" if demo else "talabat_event"
+    tickets = f"{schema}.tickets" if database_url else "tickets"
+
     def ticket_token(employee_id):
         with connect() as db:
             db.execute(f"INSERT INTO {tickets} (employee_id, token) VALUES ({param}, {param}) "
@@ -140,7 +156,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         db.execute(f"""CREATE TABLE IF NOT EXISTS {tickets} (
             employee_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, checked_in_at TEXT
         )""")
-        if hosted:
+        if hosted and demo:
             # A demo QR has the same token in every function instance. Check-ins are temporary.
             hosted_tokens = [
                 (employee_id, compact_token(
