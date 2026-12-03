@@ -3,8 +3,7 @@
 const storageKey = "talabat-event-ticket-v2";
 const idForm = document.querySelector("#id-form");
 const nameForm = document.querySelector("#ticket-form");
-const riderId = document.querySelector("#employee-id");
-const employeeEmail = document.querySelector("#employee-email");
+const identifier = document.querySelector("#employee-id");
 const employeeName = document.querySelector("#employee-name");
 const editId = document.querySelector("#edit-id");
 const registerPanel = document.querySelector("#register-panel");
@@ -13,30 +12,6 @@ const passQR = document.querySelector("#pass-qr");
 const passId = document.querySelector("#pass-id");
 const footer = document.querySelector("#attendee-foot");
 let verifiedId = "";
-let kind = "";
-let identifier = riderId;
-
-for (const button of idForm.querySelectorAll("[data-kind]")) {
-  button.addEventListener("click", () => {
-    if (idForm.querySelector('[type="submit"]').dataset.sending) return;
-    kind = button.dataset.kind;
-    const employee = kind === "employee";
-    for (const option of idForm.querySelectorAll("[data-kind]")) {
-      option.setAttribute("aria-pressed", String(option === button));
-    }
-    identifier = employee ? employeeEmail : riderId;
-    for (const input of [riderId, employeeEmail]) {
-      input.disabled = input !== identifier;
-      input.parentElement.hidden = input.disabled;
-    }
-    document.querySelector("#confirmed-label").textContent = employee ? "الإيميل" : "الرقم التعريفي";
-    editId.textContent = employee ? "تعديل الإيميل" : "تعديل الرقم";
-    identifier.value = "";
-    document.querySelector("#id-error").hidden = true;
-    idForm.querySelector('[type="submit"]').hidden = false;
-    identifier.focus();
-  });
-}
 
 async function switchStep(toName) {
   const outgoing = toName ? idForm : nameForm;
@@ -155,8 +130,8 @@ async function submitStep(event) {
   editId.disabled = true;
   label.textContent = checkingId ? "بنراجع الرقم…" : "بنجهّز تذكرتك…";
   try {
-    const data = checkingId ? { id: identifier.value.trim(), kind } : {
-      id: verifiedId, name: employeeName.value.trim(), selfie: selfie.photo, kind
+    const data = checkingId ? { id: identifier.value.trim() } : {
+      id: verifiedId, name: employeeName.value.trim(), selfie: selfie.photo
     };
     const response = await fetch(checkingId ? "/api/registration/check-id" : "/api/ticket", {
       method: "POST",
@@ -169,7 +144,7 @@ async function submitStep(event) {
       error.textContent = "مقدرناش نحفظ السيلفي دلوقتي. جرّب تاني.";
     } else if (response.status === 422 || response.status === 400) {
       error.textContent = checkingId
-        ? (kind === "employee" ? "الإيميل ده مش موجود في الكشف." : "الرقم ده مش موجود في الكشف. راجعه وجرّب تاني.")
+        ? "الرقم ده مش موجود في الكشف. راجعه وجرّب تاني."
         : "الاسم مش مطابق للكشف. اكتبه زي ما هو مسجّل.";
     } else if (response.status === 429) {
       error.textContent = "محاولات كتير. استنى دقيقة وجرّب تاني.";

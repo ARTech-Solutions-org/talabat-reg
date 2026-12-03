@@ -26,28 +26,19 @@
             <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
           </div>
         </div>
-        <div class="registration-kind">
-          <button type="button" data-kind="rider" aria-pressed="false">رايدر</button>
-          <button type="button" data-kind="employee" aria-pressed="false">موظف</button>
-        </div>
-        <div class="field" hidden>
+        <div class="field">
           <label for="employee-id">الرقم التعريفي</label>
           <input id="employee-id" name="rider-id" placeholder="اكتب رقمك التعريفي" maxlength="64"
                  inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-                 enterkeyhint="next" required disabled>
-        </div>
-        <div class="field" hidden>
-          <label for="employee-email">الإيميل</label>
-          <input id="employee-email" name="email" type="email" placeholder="اكتب إيميلك" maxlength="254"
-                 autocomplete="email" enterkeyhint="next" required disabled>
+                 enterkeyhint="next" required>
         </div>
         <p id="id-error" class="form-error" role="alert" hidden></p>
-        <button class="cta" type="submit" hidden><span>كمّل</span><span aria-hidden="true">←</span></button>
+        <button class="cta" type="submit"><span>كمّل</span><span aria-hidden="true">←</span></button>
       </form>
       <form id="ticket-form" class="registration-form name-card" dir="rtl" hidden>
         <div class="name-card-head">
           <div class="confirmed-id">
-            <span id="confirmed-label">الرقم التعريفي</span>
+            <span>الرقم التعريفي</span>
             <b dir="auto" id="confirmed-id"></b>
           </div>
           <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
