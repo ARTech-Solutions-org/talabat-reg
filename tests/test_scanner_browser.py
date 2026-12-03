@@ -25,6 +25,19 @@ window.BarcodeDetector = class {
 };
 window.VideoFrame = undefined;
 
+window.screenLocks = [];
+Object.defineProperty(navigator, 'wakeLock', { value: {
+  request: async (type) => {
+    const lock = { type, released: false, async release() { this.released = true; } };
+    window.screenLocks.push(lock);
+    return lock;
+  }
+}});
+window.setTestVisibility = (hidden) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+};
+
 const source = document.createElement('canvas');
 source.width = 1280;
 source.height = 720;
@@ -134,6 +147,12 @@ class ScannerBrowserTest(unittest.TestCase):
                 expect(page.get_by_text("CAMERA / SCAN AREA", exact=True)).to_have_count(0)
                 page.locator("#camera-toggle").click()
                 expect(page.locator("#camera-stop")).to_be_visible()
+                page.wait_for_function("screenLocks.length === 1 && screenLocks[0].type === 'screen'")
+                if not slow_wasm:
+                    page.evaluate("window.setTestVisibility(true)")
+                    page.wait_for_function("screenLocks[0].released")
+                    page.evaluate("window.setTestVisibility(false)")
+                    page.wait_for_function("screenLocks.length === 2 && !screenLocks[1].released")
 
                 cases = [(tickets[0], 500, "مندوب توصيل")]
                 if not slow_wasm:
@@ -155,6 +174,7 @@ class ScannerBrowserTest(unittest.TestCase):
                 page.locator("#camera-stop").click()
                 expect(page.locator("#camera-toggle")).to_be_visible()
                 expect(page.locator("#camera-video")).to_be_hidden()
+                page.wait_for_function("screenLocks.every(lock => lock.released)")
                 self.assertFalse(errors, errors)
                 browser.close()
             finally:

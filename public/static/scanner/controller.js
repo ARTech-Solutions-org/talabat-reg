@@ -29,6 +29,8 @@ function initScanner() {
   let emptySince;
   let scanning = false;
   let resultTimer;
+  let screenLock;
+  let screenLockPending = false;
   const camera = createCameraReader(video, () => !scanning && result.hidden && !document.hidden,
     observeCode, () => {
       stopCamera();
@@ -125,6 +127,31 @@ function initScanner() {
     }
   }
 
+  async function keepScreenAwake() {
+    if (!navigator.wakeLock || stopButton.hidden || document.hidden || screenLockPending ||
+        (screenLock && !screenLock.released)) return;
+
+    screenLockPending = true;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (stopButton.hidden || document.hidden) {
+        await lock.release();
+      } else {
+        screenLock = lock;
+      }
+    } catch {
+      // The device can deny wake lock without affecting scanning.
+    } finally {
+      screenLockPending = false;
+    }
+  }
+
+  function releaseScreenLock() {
+    const lock = screenLock;
+    screenLock = undefined;
+    if (lock && !lock.released) lock.release().catch(() => {});
+  }
+
   function stopCamera({ restoreFocus = true } = {}) {
     cameraRequest += 1;
     camera.stop();
@@ -134,6 +161,7 @@ function initScanner() {
     video.hidden = true;
     startButton.hidden = false;
     stopButton.hidden = true;
+    releaseScreenLock();
     cameraStatus.textContent = "";
     previousToken = undefined;
     emptySince = undefined;
@@ -177,6 +205,7 @@ function initScanner() {
       startButton.hidden = true;
       stopButton.hidden = false;
       camera.start();
+      void keepScreenAwake();
       stopButton.focus({ preventScroll: true });
     } catch {
       if (requestId === cameraRequest) {
@@ -189,6 +218,10 @@ function initScanner() {
   });
 
   stopButton.addEventListener("click", () => stopCamera());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseScreenLock();
+    else void keepScreenAwake();
+  });
   window.addEventListener("pagehide", () => stopCamera({ restoreFocus: false }));
   document.querySelector("#result-close").addEventListener("click", dismissResult);
   result.addEventListener("keydown", (event) => {
