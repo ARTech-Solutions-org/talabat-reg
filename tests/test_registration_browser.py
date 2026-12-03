@@ -26,25 +26,71 @@ class RegistrationBrowserTest(unittest.TestCase):
                         try:
                             page = browser.new_page(viewport={"width": width, "height": 720}, is_mobile=True,
                                                     has_touch=True, reduced_motion=motion)
+                            page.add_init_script("""
+                                const scene = document.createElement('canvas');
+                                scene.width = scene.height = 320;
+                                const ctx = scene.getContext('2d');
+                                ctx.fillStyle = 'orange';
+                                ctx.fillRect(0, 0, 320, 320);
+                                const track = { stop() {}, addEventListener() {} };
+                                const stream = { active: true, getTracks: () => [track], getVideoTracks: () => [track] };
+                                Object.defineProperties(HTMLVideoElement.prototype, {
+                                  srcObject: { get() { return this.testStream; }, set(value) { this.testStream = value; } },
+                                  readyState: { get: () => 4 },
+                                  videoWidth: { get: () => 320 },
+                                  videoHeight: { get: () => 320 },
+                                  play: { value: async () => {} },
+                                });
+                                const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+                                CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+                                  return drawImage.call(this, image instanceof HTMLVideoElement ? scene : image, ...args);
+                                };
+                                Object.defineProperty(navigator, 'mediaDevices', {
+                                  value: { getUserMedia: constraints => {
+                                    if (constraints.video.facingMode.exact !== 'user' || constraints.audio) {
+                                      throw new Error('Expected front camera only');
+                                    }
+                                    return Promise.resolve(stream);
+                                  } }
+                                });
+                            """)
                             page.goto(f"http://127.0.0.1:{server.server_port}")
                             employee_id = page.locator("#employee-id")
                             name = page.locator("#employee-name")
                             qr = page.locator("#pass-qr")
                             expect(name).to_be_hidden()
-                            employee_id.fill("unknown")
-                            employee_id.press("Enter")
-                            expect(page.locator("#id-error")).to_be_visible()
-                            expect(name).to_be_hidden()
-                            employee_id.fill("1002")
+                            page.locator('[data-kind="employee"]').click()
+                            expect(employee_id).to_have_attribute("type", "email")
+                            employee_id.fill("EMPLOYEE@example.com")
                             employee_id.press("Enter")
                             expect(name).to_be_focused()
                             page.locator("#edit-id").click()
                             expect(employee_id).to_be_focused()
-                            expect(employee_id).to_have_value("1002")
+                            page.locator('[data-kind="rider"]').click()
+                            employee_id.fill("unknown")
+                            employee_id.press("Enter")
+                            expect(page.locator("#id-error")).to_be_visible()
+                            expect(name).to_be_hidden()
+                            employee_id.fill("1003")
+                            employee_id.press("Enter")
+                            expect(name).to_be_focused()
+                            page.locator("#edit-id").click()
+                            expect(employee_id).to_be_focused()
+                            expect(employee_id).to_have_value("1003")
                             employee_id.fill("١٠٠١")
                             employee_id.press("Enter")
                             expect(name).to_be_focused()
                             expect(employee_id).to_be_hidden()
+                            submit = page.locator('#ticket-form [type="submit"]')
+                            expect(submit).to_be_disabled()
+                            expect(page.locator('input[type="file"]')).to_have_count(0)
+                            missing = page.request.post(f"http://127.0.0.1:{server.server_port}/api/ticket",
+                                                        data={"id": "1001", "name": "أحمد علي"})
+                            self.assertEqual(missing.status, 400)
+                            page.locator("#selfie-open").click()
+                            page.locator("#selfie-take").click()
+                            expect(page.locator("#selfie-preview")).to_be_visible()
+                            expect(submit).to_be_enabled()
                             name.fill("اسم مختلف")
                             name.press("Enter")
                             expect(page.locator("#ticket-error")).to_be_visible()

@@ -17,7 +17,7 @@ function initScanner() {
   const resultCount = document.querySelector("#result-count");
   const resultArt = document.querySelector("#result-art");
   const roleArt = ["rider", "mascot", "cup"].map((name) => `/static/campaign/${name}.webp`);
-  const demoLabels = ["RIDER", "STAFF", "CATEGORY 03"];
+  const demoLabels = ["RIDER", "EMPLOYEE", "", ""];
   const video = document.querySelector("#camera-video");
   const startButton = document.querySelector("#camera-toggle");
   const stopButton = document.querySelector("#camera-stop");

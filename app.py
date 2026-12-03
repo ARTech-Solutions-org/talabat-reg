@@ -11,7 +11,7 @@ import tempfile
 import time
 import unicodedata
 from collections import OrderedDict
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
@@ -19,11 +19,14 @@ from threading import Lock
 import qrcode
 from flask import Flask, abort, jsonify, render_template, request, session
 from waitress import serve
+from selfie_storage import MAX_SELFIE_BYTES, StorageUnavailable, clean_selfie, selfie_writer
 
 
 ROOT = Path(__file__).resolve().parent
 TOKEN = re.compile(r"TB1\.[A-Za-z0-9_-]{32}|TB2\.[A-Z2-7]{26}")
 DEMO_KEY = "talabat-demo"
+ROLE_COLORS = {"مندوب توصيل": 0, "موظف": 1, "RIDER PLUS": 2, "VIP": 3}
+EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 
 def compact_token(raw):
@@ -41,6 +44,23 @@ def normalize_name(value):
     return " ".join(value.split())
 
 
+def registration_key(value, kind):
+    if not isinstance(value, str) or kind not in ("rider", "employee"):
+        return None
+    if kind == "employee":
+        email = value.strip().casefold()
+        return email if len(email) <= 254 and EMAIL.fullmatch(email) else None
+    return normalize_id(value) if 0 < len(value) <= 64 else None
+
+
+def qr_png(token):
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=15, border=4)
+    qr.add_data(token)
+    with io.BytesIO() as image:
+        qr.make_image(fill_color="#411517", back_color="white").save(image)
+        return image.getvalue()
+
+
 def load_roster(path):
     roster = {}
     roles = {}
@@ -49,35 +69,59 @@ def load_roster(path):
         if not {"id", "name", "role"}.issubset(rows.fieldnames or []):
             raise ValueError("The roster needs id, name, and role columns")
         for row in rows:
-            employee_id = normalize_id(row["id"] or "")
             name = (row["name"] or "").strip()
             role = (row["role"] or "").strip()
+            kind = (row.get("kind") or ("employee" if role == "موظف" and "@" in row["id"] else "rider")).strip()
+            employee_id = normalize_id(row["id"] or "") if kind == "vip" else registration_key(row["id"], kind)
             if not employee_id or not normalize_name(name) or not role or employee_id in roster:
                 raise ValueError(f"Invalid or duplicate roster entry on row {rows.line_num}")
-            if len(employee_id) > 64 or len(name) > 120 or len(role) > 80:
+            if len(employee_id) > 254 or len(name) > 120 or len(role) > 80:
                 raise ValueError(f"Roster entry exceeds field lengths on row {rows.line_num}")
             if role not in roles:
                 roles[role] = len(roles) % 3
-            roster[employee_id] = (name, role, roles[role])
+            roster[employee_id] = (name, role, ROLE_COLORS.get(role, roles[role]), kind)
     if not roster:
         raise ValueError("The roster is empty")
     return roster
 
 
-def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cookie=True, hosted=False, flask_app=None):
+def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cookie=True, hosted=False,
+               flask_app=None, database_url=None):
     if not usher_key or (not demo and len(usher_key) < 16):
         raise ValueError("Set USHER_ACCESS_KEY to a shared random key of at least 16 characters")
 
     roster = load_roster(roster_path)
     database_path = Path(database_path)
     database_path.parent.mkdir(parents=True, exist_ok=True)
+    save_selfie = selfie_writer(database_path, local_demo=demo and not hosted, demo=demo)
+    schema = "talabat_demo" if demo else "talabat_event"
+    tickets = f"{schema}.tickets" if database_url else "tickets"
+    param = "%s" if database_url else "?"
+    if database_url:
+        import psycopg
 
+    @contextmanager
     def connect():
-        return closing(sqlite3.connect(database_path, timeout=10))
+        if database_url:
+            with psycopg.connect(database_url, connect_timeout=10, prepare_threshold=None) as db:
+                yield db
+        else:
+            with closing(sqlite3.connect(database_path, timeout=10)) as db, db:
+                yield db
 
-    with connect() as db, db:
-        db.execute("PRAGMA journal_mode = WAL")
-        db.execute("""CREATE TABLE IF NOT EXISTS tickets (
+    def ticket_token(employee_id):
+        with connect() as db:
+            db.execute(f"INSERT INTO {tickets} (employee_id, token) VALUES ({param}, {param}) "
+                       "ON CONFLICT(employee_id) DO NOTHING",
+                       (employee_id, compact_token(secrets.token_bytes(16))))
+            return db.execute(f"SELECT token FROM {tickets} WHERE employee_id = {param}", (employee_id,)).fetchone()[0]
+
+    with connect() as db:
+        if database_url:
+            db.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+        else:
+            db.execute("PRAGMA journal_mode = WAL")
+        db.execute(f"""CREATE TABLE IF NOT EXISTS {tickets} (
             employee_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, checked_in_at TEXT
         )""")
         if hosted:
@@ -88,7 +132,12 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
                 ))
                 for employee_id in roster
             ]
-            db.executemany("INSERT OR IGNORE INTO tickets (employee_id, token) VALUES (?, ?)", hosted_tokens)
+            cursor = db.cursor()
+            try:
+                cursor.executemany(f"INSERT INTO {tickets} (employee_id, token) VALUES ({param}, {param}) "
+                                   "ON CONFLICT(employee_id) DO NOTHING", hosted_tokens)
+            finally:
+                cursor.close()
 
     app = flask_app if flask_app is not None else Flask(__name__, static_folder="public/static", static_url_path="/static")
     app.config.update(
@@ -148,46 +197,66 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
 
     @app.post("/api/registration/check-id")
     def check_registration_id():
-        employee_id = payload().get("id")
-        if not isinstance(employee_id, str) or not employee_id.strip() or len(employee_id) > 64:
+        data = payload()
+        kind = data.get("kind", "rider")
+        employee_id = registration_key(data.get("id"), kind)
+        if not employee_id:
             return jsonify(error="invalid"), 400
         if not allow_attempt("registration-id", 20):
             return jsonify(error="rate"), 429
-        if normalize_id(employee_id) not in roster:
+        person = roster.get(employee_id)
+        if not person or person[3] != kind:
             allow_attempt("registration-id", 20, failed=True)
             return jsonify(error="unknown"), 422
         return jsonify(ok=True)
 
     @app.post("/api/ticket")
     def issue_ticket():
+        request.max_content_length = (MAX_SELFIE_BYTES + 2) // 3 * 4 + 4096
         data = payload()
-        employee_id = data.get("id")
+        kind = data.get("kind", "rider")
+        employee_id = registration_key(data.get("id"), kind)
         name = data.get("name")
-        if not isinstance(employee_id, str) or not isinstance(name, str) or len(employee_id) > 64 or len(name) > 120:
+        if not employee_id or not isinstance(name, str) or len(name) > 120:
             return jsonify(error="invalid"), 400
         if not allow_attempt("ticket", 20):
             return jsonify(error="rate"), 429
-        employee_id = normalize_id(employee_id)
         name = normalize_name(name)
         person = roster.get(employee_id)
         expected = normalize_name(person[0]) if person else ""
-        if not person or not hmac.compare_digest(expected.encode(), name.encode()):
+        if not person or person[3] != kind or not hmac.compare_digest(expected.encode(), name.encode()):
             allow_attempt("ticket", 20, failed=True)
             return jsonify(error="mismatch"), 422
 
-        with connect() as db, db:
-            if not hosted:
-                db.execute("INSERT INTO tickets (employee_id, token) VALUES (?, ?) ON CONFLICT(employee_id) DO NOTHING",
-                           (employee_id, compact_token(secrets.token_bytes(16))))
-            token = db.execute("SELECT token FROM tickets WHERE employee_id = ?", (employee_id,)).fetchone()[0]
+        try:
+            photo = clean_selfie(data.get("selfie"))
+        except ValueError:
+            return jsonify(error="selfie"), 400
 
-        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=15, border=4)
-        qr.add_data(token)
-        qr.make(fit=True)
-        with io.BytesIO() as image:
-            qr.make_image(fill_color="#411517", back_color="white").save(image)
-            png = base64.b64encode(image.getvalue()).decode("ascii")
-        return jsonify(id=employee_id, name=person[0], qr=f"data:image/png;base64,{png}")
+        token = ticket_token(employee_id)
+
+        try:
+            save_selfie(token, employee_id, photo)
+        except StorageUnavailable as error:
+            app.logger.warning("Selfie storage unavailable: %s", error)
+            return jsonify(error="storage"), 503
+
+        png = base64.b64encode(qr_png(token)).decode("ascii")
+        return jsonify(id=employee_id if kind == "rider" else "", name=person[0], qr=f"data:image/png;base64,{png}")
+
+    @app.cli.command("export-vip")
+    def export_vip():
+        folder = database_path.parent / "vip-tickets"
+        folder.mkdir(exist_ok=True)
+        entries = [(key, person) for key, person in roster.items() if person[3] == "vip"]
+        with (folder / "index.csv").open("w", encoding="utf-8-sig", newline="") as index:
+            writer = csv.writer(index)
+            writer.writerow(["name", "file"])
+            for number, (key, person) in enumerate(entries, 1):
+                filename = f"vip-{number:03}.png"
+                (folder / filename).write_bytes(qr_png(ticket_token(key)))
+                writer.writerow([person[0], filename])
+        print(f"Exported {len(entries)} VIP tickets to {folder}")
 
     @app.post("/api/usher/login")
     def login():
@@ -216,18 +285,19 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         if not isinstance(token, str) or not TOKEN.fullmatch(token):
             return jsonify(status="invalid"), 404
 
-        with connect() as db, db:
-            row = db.execute("SELECT employee_id FROM tickets WHERE token = ?", (token,)).fetchone()
+        with connect() as db:
+            row = db.execute(f"SELECT employee_id FROM {tickets} WHERE token = {param}", (token,)).fetchone()
             person = roster.get(row[0]) if row else None
             if not person:
                 return jsonify(status="invalid"), 404
             now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            updated = db.execute("UPDATE tickets SET checked_in_at = ? WHERE token = ? AND checked_in_at IS NULL",
+            updated = db.execute(f"UPDATE {tickets} SET checked_in_at = {param} WHERE token = {param} AND checked_in_at IS NULL",
                                  (now, token)).rowcount
 
         if not updated:
-            return jsonify(status="used", id=row[0], name=person[0]), 409
-        return jsonify(status="accepted", id=row[0], name=person[0], role=person[1], color=person[2])
+            return jsonify(status="used", id=row[0] if person[3] == "rider" else "", name=person[0]), 409
+        return jsonify(status="accepted", id=row[0] if person[3] == "rider" else "",
+                       name=person[0], role=person[1], color=person[2])
 
     return app
 
@@ -246,7 +316,8 @@ def create_hosted_app(flask_app=None):
 
     database_id = hmac.digest(key.encode(), b"talabat-hosted-demo-db", "sha256")[:12].hex()
     database = Path(tempfile.gettempdir()) / f"talabat-demo-{database_id}.sqlite3"
-    return create_app(ROOT / "demo-roster.csv", database, key, demo=True, hosted=True, flask_app=flask_app)
+    return create_app(ROOT / "demo-roster.csv", database, key, demo=True, hosted=True, flask_app=flask_app,
+                      database_url=os.environ.get("DATABASE_URL"))
 
 
 # Vercel's Flask detector looks for a module-level Flask assignment.
@@ -260,10 +331,14 @@ else:
     mode.add_argument("--demo", action="store_true")
     mode.add_argument("--roster", type=Path)
     parser.add_argument("--db", type=Path)
+    parser.add_argument("--export-vip", action="store_true")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     parser.add_argument("--trusted-proxy", help="IP address of the reverse proxy that sets X-Forwarded-For")
     args = parser.parse_args()
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env.local")
     database = args.db or ROOT / "instance" / ("demo.sqlite3" if args.demo else "event.sqlite3")
     try:
         create_app(
@@ -273,9 +348,13 @@ else:
             demo=args.demo,
             secure_cookie=not args.demo,
             flask_app=app,
+            database_url=os.environ.get("DATABASE_URL"),
         )
     except (OSError, ValueError) as error:
         parser.error(str(error))
+    if args.export_vip:
+        app.cli.main(args=["export-vip"], standalone_mode=False)
+        raise SystemExit
     print(f"Talabat check-in http://{args.host}:{args.port}", flush=True)
     proxy = {"trusted_proxy": args.trusted_proxy, "trusted_proxy_headers": {"x-forwarded-for"}} if args.trusted_proxy else {}
     serve(app, host=args.host, port=args.port, **proxy)

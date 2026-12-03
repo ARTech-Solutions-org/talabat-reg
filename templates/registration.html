@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% from "campaign.html" import brand with context %}
-{% block scripts %}<script src="{{ url_for('static', filename='registration.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='selfie.js') }}" defer></script>
+<script src="{{ url_for('static', filename='registration.js') }}" defer></script>
+{% endblock %}
 {% block content %}
 <main class="screen attendee">
   <section id="register-panel" class="motion-screen register-screen" aria-labelledby="register-title">
@@ -23,18 +26,21 @@
             <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
           </div>
         </div>
-        <div class="field">
-          <label for="employee-id">الرقم التعريفي</label>
-          <input id="employee-id" name="id" placeholder="اكتب رقمك التعريفي" maxlength="64" autocomplete="off" enterkeyhint="next" required>
+        <div class="registration-kind">
+          <button type="button" data-kind="rider" aria-pressed="false">رايدر</button>
+          <button type="button" data-kind="employee" aria-pressed="false">موظف</button>
+        </div>
+        <div class="field" id="identifier-field" hidden>
+          <label for="employee-id" id="identifier-label">الرقم التعريفي</label>
+          <input id="employee-id" name="id" placeholder="اكتب رقمك التعريفي" maxlength="64" autocomplete="off" enterkeyhint="next" required disabled>
         </div>
         <p id="id-error" class="form-error" role="alert" hidden></p>
-        <button class="cta" type="submit"><span>كمّل</span><span aria-hidden="true">←</span></button>
-        {% if demo %}<p class="demo-note">للتجربة استخدم الرقم <b dir="ltr">1001</b>.</p>{% endif %}
+        <button class="cta" type="submit" hidden><span>كمّل</span><span aria-hidden="true">←</span></button>
       </form>
       <form id="ticket-form" class="registration-form name-card" dir="rtl" hidden>
         <div class="name-card-head">
           <div class="confirmed-id">
-            <span>الرقم التعريفي</span>
+            <span id="confirmed-label">الرقم التعريفي</span>
             <b dir="auto" id="confirmed-id"></b>
           </div>
           <img class="story-sticker" src="{{ url_for('static', filename='campaign/every-story-hero-sticker.svg') }}" width="703" height="330" alt="ورا كل حكاية بطل">
@@ -44,10 +50,18 @@
             <label id="name-title" for="employee-name">الاسم بالكامل</label>
             <input id="employee-name" name="name" placeholder="اكتب اسمك" maxlength="120" autocomplete="name" enterkeyhint="go" required>
           </div>
+          <div class="field selfie">
+            <strong>سيلفي</strong>
+            <small>صورتك هتتحفظ مع تسجيلك للإيفنت.</small>
+            <video id="selfie-video" autoplay muted playsinline hidden></video>
+            <img id="selfie-preview" alt="السيلفي اللي اتصور" hidden>
+            <button type="button" id="selfie-open">افتح الكاميرا الأمامية</button>
+            <button type="button" id="selfie-take" hidden disabled>التقط السيلفي</button>
+            <p id="selfie-status" class="form-error" role="status" hidden></p>
+          </div>
           <p id="ticket-error" class="form-error" role="alert" hidden></p>
-          <button class="cta" type="submit"><span>استلم كارت الدخول</span><span aria-hidden="true">←</span></button>
+          <button class="cta" type="submit" disabled><span>استلم كارت الدخول</span><span aria-hidden="true">←</span></button>
           <button type="button" id="edit-id">تعديل الرقم</button>
-          {% if demo %}<p class="demo-note">الاسم التجريبي للرقم <b dir="ltr">1001</b> هو <b>أحمد علي</b>.</p>{% endif %}
         </div>
       </form>
     </div>

@@ -1,6 +1,6 @@
 "use strict";
 
-const storageKey = "talabat-event-ticket-v1";
+const storageKey = "talabat-event-ticket-v2";
 const idForm = document.querySelector("#id-form");
 const nameForm = document.querySelector("#ticket-form");
 const employeeId = document.querySelector("#employee-id");
@@ -12,6 +12,31 @@ const passQR = document.querySelector("#pass-qr");
 const passId = document.querySelector("#pass-id");
 const footer = document.querySelector("#attendee-foot");
 let verifiedId = "";
+let kind = "";
+
+for (const button of idForm.querySelectorAll("[data-kind]")) {
+  button.addEventListener("click", () => {
+    if (idForm.querySelector('[type="submit"]').dataset.sending) return;
+    kind = button.dataset.kind;
+    const employee = kind === "employee";
+    for (const option of idForm.querySelectorAll("[data-kind]")) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    document.querySelector("#identifier-field").hidden = false;
+    document.querySelector("#identifier-label").textContent = employee ? "الإيميل" : "الرقم التعريفي";
+    document.querySelector("#confirmed-label").textContent = employee ? "الإيميل" : "الرقم التعريفي";
+    editId.textContent = employee ? "تعديل الإيميل" : "تعديل الرقم";
+    employeeId.type = employee ? "email" : "text";
+    employeeId.autocomplete = employee ? "email" : "off";
+    employeeId.maxLength = employee ? 254 : 64;
+    employeeId.placeholder = employee ? "اكتب إيميلك" : "اكتب رقمك التعريفي";
+    employeeId.value = "";
+    employeeId.disabled = false;
+    document.querySelector("#id-error").hidden = true;
+    idForm.querySelector('[type="submit"]').hidden = false;
+    employeeId.focus();
+  });
+}
 
 async function switchStep(toName) {
   const outgoing = toName ? idForm : nameForm;
@@ -118,24 +143,34 @@ async function submitStep(event) {
   const checkingId = form === idForm;
   const submit = form.querySelector('[type="submit"]');
   if (submit.disabled || form.hidden || form.inert) return;
+  if (!checkingId && !selfie.photo) return;
   const field = checkingId ? employeeId : employeeName;
-  const error = form.querySelector(".form-error");
+  const error = form.querySelector('[role="alert"]');
   const label = submit.firstElementChild;
   const readyLabel = label.textContent;
   error.hidden = true;
   submit.disabled = true;
+  submit.dataset.sending = "true";
   field.readOnly = true;
   editId.disabled = true;
   label.textContent = checkingId ? "بنراجع الرقم…" : "بنجهّز تذكرتك…";
   try {
-    const data = checkingId ? { id: employeeId.value.trim() } : { id: verifiedId, name: employeeName.value.trim() };
+    const data = checkingId ? { id: employeeId.value.trim(), kind } : {
+      id: verifiedId, name: employeeName.value.trim(), selfie: selfie.photo, kind
+    };
     const response = await fetch(checkingId ? "/api/registration/check-id" : "/api/ticket", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data)
     });
-    if (response.status === 422 || response.status === 400) {
-      error.textContent = checkingId ? "الرقم ده مش موجود في الكشف. راجعه وجرّب تاني." : "الاسم مش مطابق للكشف. اكتبه زي ما هو مسجّل.";
+    if (!checkingId && [400, 413].includes(response.status)) {
+      error.textContent = "صوّر سيلفي تاني وجرّب.";
+    } else if (!checkingId && response.status === 503) {
+      error.textContent = "مقدرناش نحفظ السيلفي دلوقتي. جرّب تاني.";
+    } else if (response.status === 422 || response.status === 400) {
+      error.textContent = checkingId
+        ? (kind === "employee" ? "الإيميل ده مش موجود في الكشف." : "الرقم ده مش موجود في الكشف. راجعه وجرّب تاني.")
+        : "الاسم مش مطابق للكشف. اكتبه زي ما هو مسجّل.";
     } else if (response.status === 429) {
       error.textContent = "محاولات كتير. استنى دقيقة وجرّب تاني.";
     } else {
@@ -157,13 +192,15 @@ async function submitStep(event) {
       }
       idForm.reset();
       nameForm.reset();
+      selfie.reset();
       showTicket(ticket);
       return;
     }
   } catch {
     error.textContent = "في مشكلة في الاتصال. جرّب تاني.";
   } finally {
-    submit.disabled = false;
+    delete submit.dataset.sending;
+    submit.disabled = !checkingId && !selfie.photo;
     field.readOnly = false;
     editId.disabled = false;
     label.textContent = readyLabel;
@@ -175,7 +212,8 @@ idForm.addEventListener("submit", submitStep);
 nameForm.addEventListener("submit", submitStep);
 editId.addEventListener("click", () => {
   verifiedId = "";
+  selfie.reset();
   nameForm.reset();
-  nameForm.querySelector(".form-error").hidden = true;
+  nameForm.querySelector("#ticket-error").hidden = true;
   switchStep(false);
 });

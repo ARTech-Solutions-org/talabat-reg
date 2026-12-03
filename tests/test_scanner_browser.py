@@ -1,6 +1,8 @@
 """Exercise the camera loop and real check-in API with repeatable camera frames."""
 
 import os
+import base64
+import io
 import tempfile
 import threading
 import time
@@ -8,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from flask import request
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 from werkzeug.serving import WSGIRequestHandler, make_server
 
@@ -82,8 +85,12 @@ class ScannerBrowserTest(unittest.TestCase):
                         time.sleep(3)
 
             client = app.test_client()
-            tickets = [client.post("/api/ticket", json={"id": employee_id, "name": name}).json["qr"]
-                       for employee_id, name in [("1001", "أحمد علي"), ("1002", "سارة محمود")]]
+            with io.BytesIO() as output:
+                Image.new("RGB", (320, 320), "orange").save(output, "JPEG")
+                selfie = "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode()
+            tickets = [client.post("/api/ticket", json={"id": employee_id, "name": name, "selfie": selfie, "kind": kind}).json["qr"]
+                       for employee_id, name, kind in [("1001", "أحمد علي", "rider"),
+                                                       ("employee@example.com", "سارة محمود", "employee")]]
             server = make_server("127.0.0.1", 0, app, threaded=True, request_handler=QuietRequests)
             thread = threading.Thread(target=server.serve_forever)
             thread.start()

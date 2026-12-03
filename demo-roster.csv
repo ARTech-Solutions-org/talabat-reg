@@ -1,4 +1,8 @@
-id,name,role
-1001,أحمد علي,مندوب توصيل
-1002,سارة محمود,موظف
-1003,نور حسن,ضيف
+id,name,role,kind
+1001,أحمد علي,مندوب توصيل,rider
+1004,عمر خالد,مندوب توصيل,rider
+employee@example.com,سارة محمود,موظف,employee
+employee2@example.com,مريم حسن,موظف,employee
+1003,نور حسن,RIDER PLUS,rider
+1005,يوسف سمير,RIDER PLUS,rider
+vip-demo,ضيف تجريبي,VIP,vip
