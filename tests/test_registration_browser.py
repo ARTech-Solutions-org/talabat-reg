@@ -1,7 +1,9 @@
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -13,7 +15,12 @@ from app import DEMO_KEY, ROOT, create_app
 class RegistrationBrowserTest(unittest.TestCase):
     def test_two_step_registration(self):
         with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
-            app = create_app(ROOT / "demo-roster.csv", Path(temp) / "tickets.sqlite3",
+            database = Path(temp) / "tickets.sqlite3"
+            with closing(sqlite3.connect(database)) as db:
+                db.execute("""CREATE TABLE tickets (
+                    employee_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, checked_in_at TEXT
+                )""")
+            app = create_app(ROOT / "demo-roster.csv", database,
                              DEMO_KEY, demo=True, secure_cookie=False)
             server = make_server("127.0.0.1", 0, app, threaded=True)
             thread = threading.Thread(target=server.serve_forever)
@@ -92,6 +99,9 @@ class RegistrationBrowserTest(unittest.TestCase):
                             name.press("Enter")
                             expect(qr).to_be_visible()
                             expect(page.locator("#pass-name")).to_have_text("أحمد علي")
+                            with closing(sqlite3.connect(database)) as db:
+                                saved = db.execute("SELECT entered_name FROM tickets WHERE employee_id = ?", ("1001",)).fetchone()
+                                self.assertEqual(saved, ("اسم مختلف",))
                             source = qr.get_attribute("src")
                             self.assertTrue(source.startswith("data:image/png;base64,"))
                             self.assertEqual(source, page.locator("#pass-download").get_attribute("href"))

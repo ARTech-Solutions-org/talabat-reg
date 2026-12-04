@@ -153,9 +153,20 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
             db.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
         else:
             db.execute("PRAGMA journal_mode = WAL")
+            db.execute("BEGIN IMMEDIATE")
         db.execute(f"""CREATE TABLE IF NOT EXISTS {tickets} (
-            employee_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, checked_in_at TEXT
+            employee_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, checked_in_at TEXT,
+            entered_name TEXT
         )""")
+        if database_url:
+            column = db.execute("""
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = %s AND table_name = 'tickets' AND column_name = 'entered_name'
+            """, (schema,)).fetchone()
+            if not column:
+                db.execute(f"ALTER TABLE {tickets} ADD COLUMN IF NOT EXISTS entered_name TEXT")
+        elif not any(column[1] == "entered_name" for column in db.execute("PRAGMA table_info(tickets)")):
+            db.execute("ALTER TABLE tickets ADD COLUMN entered_name TEXT")
         if hosted and demo:
             # A demo QR has the same token in every function instance. Check-ins are temporary.
             hosted_tokens = [
@@ -248,12 +259,12 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         data = payload()
         kind = data.get("kind", "rider")
         employee_id = registration_key(data.get("id"), kind)
-        name = data.get("name")
-        if not employee_id or not isinstance(name, str) or len(name) > 120:
+        entered_name = data.get("name")
+        if not employee_id or not isinstance(entered_name, str) or len(entered_name) > 120:
             return jsonify(error="invalid"), 400
         if not allow_attempt("ticket", 20):
             return jsonify(error="rate"), 429
-        name = normalize_name(name)
+        name = normalize_name(entered_name)
         person = roster.get(employee_id)
         if not person or person[3] != kind:
             allow_attempt("ticket", 20, failed=True)
@@ -275,6 +286,10 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         except StorageUnavailable as error:
             app.logger.warning("Selfie storage unavailable: %s", error)
             return jsonify(error="storage"), 503
+
+        with connect(transactional=False) as db:
+            db.execute(f"UPDATE {tickets} SET entered_name = {param} WHERE token = {param}",
+                       (entered_name.strip(), token))
 
         png = base64.b64encode(qr_png(token)).decode("ascii")
         return jsonify(id=employee_id if kind == "rider" else "", name=person[0], qr=f"data:image/png;base64,{png}")
