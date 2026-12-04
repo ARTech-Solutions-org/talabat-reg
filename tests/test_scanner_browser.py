@@ -155,10 +155,10 @@ class ScannerBrowserTest(unittest.TestCase):
                     page.evaluate("window.setTestVisibility(false)")
                     page.wait_for_function("screenLocks.length === 2 && !screenLocks[1].released")
 
-                cases = [(tickets[0], 500, "رايدر", "")]
+                cases = [(tickets[0], 500, "RIDER", "")]
                 if not slow_wasm:
                     cases.extend([(tickets[1], 72, "موظف", ""),
-                                  (tickets[2], 500, "رايدر", "توب بيرفورمانس")])
+                                  (tickets[2], 500, "RIDER", "TOP PERFORMANCE")])
                 for qr, left, role, subtitle in cases:
                     page.evaluate("([qr, left]) => window.showTestTicket(qr, left)", [qr, left])
                     expect(page.locator("#scan-result")).to_be_visible(timeout=5000)

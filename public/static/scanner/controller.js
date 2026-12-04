@@ -101,8 +101,8 @@ function initScanner() {
         const topPerformer = pass.role === "RIDER PLUS";
         const rider = topPerformer || pass.role === "مندوب توصيل";
         showResult({
-          tone: pass.color, title: rider ? "رايدر" : pass.role,
-          subtitle: topPerformer ? "توب بيرفورمانس" : "", status: "CHECK-IN CONFIRMED", pass
+          tone: pass.color, title: rider ? "RIDER" : pass.role,
+          subtitle: topPerformer ? "TOP PERFORMANCE" : "", status: "CHECK-IN CONFIRMED", pass
         });
       } else if (response.status === 409 && pass.status === "used") {
         showResult({ tone: "warning", title: "ALREADY CHECKED IN", message: "الكود ده تم استخدامه قبل كده. راجع مسؤول الدخول.", pass, duplicate: true });
