@@ -17,7 +17,7 @@ function initScanner() {
   const resultCount = document.querySelector("#result-count");
   const resultArt = document.querySelector("#result-art");
   const roleArt = ["rider", "mascot", "cup"].map((name) => `/static/campaign/${name}.webp`);
-  const demoLabels = ["RIDER", "EMPLOYEE", "", ""];
+  const demoLabels = ["", "EMPLOYEE", "", ""];
   const video = document.querySelector("#camera-video");
   const startButton = document.querySelector("#camera-toggle");
   const stopButton = document.querySelector("#camera-stop");
@@ -46,12 +46,15 @@ function initScanner() {
     (stopButton.hidden ? startButton : stopButton).focus({ preventScroll: true });
   }
 
-  function showResult({ tone, title, status = "", message = "", pass, duplicate = false }) {
+  function showResult({ tone, title, subtitle = "", status = "", message = "", pass, duplicate = false }) {
     const accepted = tone !== "warning";
     result.dataset.tone = tone;
     document.querySelector("#result-status").textContent = status;
     document.querySelector("#result-confirmation").hidden = !accepted;
     document.querySelector("#result-title").textContent = title;
+    const subheading = document.querySelector("#result-subtitle");
+    subheading.textContent = subtitle;
+    subheading.hidden = !subtitle;
     document.querySelector("#duplicate-gate").hidden = !duplicate;
     document.querySelector("#result-icon").hidden = accepted;
     if (accepted && roleArt[tone]) resultArt.src = roleArt[tone];
@@ -95,7 +98,12 @@ function initScanner() {
       }
       const pass = await response.json();
       if (response.ok && pass.status === "accepted") {
-        showResult({ tone: pass.color, title: pass.role, status: "CHECK-IN CONFIRMED", pass });
+        const topPerformer = pass.role === "RIDER PLUS";
+        const rider = topPerformer || pass.role === "مندوب توصيل";
+        showResult({
+          tone: pass.color, title: rider ? "رايدر" : pass.role,
+          subtitle: topPerformer ? "توب بيرفورمانس" : "", status: "CHECK-IN CONFIRMED", pass
+        });
       } else if (response.status === 409 && pass.status === "used") {
         showResult({ tone: "warning", title: "ALREADY CHECKED IN", message: "الكود ده تم استخدامه قبل كده. راجع مسؤول الدخول.", pass, duplicate: true });
       } else if (response.status === 404 && pass.status === "invalid") {

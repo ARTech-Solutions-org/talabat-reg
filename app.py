@@ -255,8 +255,11 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
             return jsonify(error="rate"), 429
         name = normalize_name(name)
         person = roster.get(employee_id)
-        expected = normalize_name(person[0]) if person else ""
-        if not person or person[3] != kind or not hmac.compare_digest(expected.encode(), name.encode()):
+        if not person or person[3] != kind:
+            allow_attempt("ticket", 20, failed=True)
+            return jsonify(error="mismatch"), 422
+        if not name or (kind == "employee" and not hmac.compare_digest(
+                normalize_name(person[0]).encode(), name.encode())):
             allow_attempt("ticket", 20, failed=True)
             return jsonify(error="mismatch"), 422
 

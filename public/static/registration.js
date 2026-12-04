@@ -145,7 +145,7 @@ async function submitStep(event) {
     } else if (response.status === 422 || response.status === 400) {
       error.textContent = checkingId
         ? "الرقم ده مش موجود في الكشف. راجعه وجرّب تاني."
-        : "الاسم مش مطابق للكشف. اكتبه زي ما هو مسجّل.";
+        : "اتأكد إن الرقم لسه مسجّل واكتب اسمك.";
     } else if (response.status === 429) {
       error.textContent = "محاولات كتير. استنى دقيقة وجرّب تاني.";
     } else {

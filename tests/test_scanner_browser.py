@@ -107,7 +107,8 @@ class ScannerBrowserTest(unittest.TestCase):
                 selfie = "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode()
             tickets = [client.post("/api/ticket", json={"id": employee_id, "name": name, "selfie": selfie, "kind": kind}).json["qr"]
                        for employee_id, name, kind in [("1001", "أحمد علي", "rider"),
-                                                       ("employee@example.com", "سارة محمود", "employee")]]
+                                                       ("employee@example.com", "سارة محمود", "employee"),
+                                                       ("1003", "نور", "rider")]]
             server = make_server("127.0.0.1", 0, app, threaded=True, request_handler=QuietRequests)
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
@@ -154,13 +155,15 @@ class ScannerBrowserTest(unittest.TestCase):
                     page.evaluate("window.setTestVisibility(false)")
                     page.wait_for_function("screenLocks.length === 2 && !screenLocks[1].released")
 
-                cases = [(tickets[0], 500, "مندوب توصيل")]
+                cases = [(tickets[0], 500, "رايدر", "")]
                 if not slow_wasm:
-                    cases.append((tickets[1], 72, "موظف"))
-                for qr, left, role in cases:
+                    cases.extend([(tickets[1], 72, "موظف", ""),
+                                  (tickets[2], 500, "رايدر", "توب بيرفورمانس")])
+                for qr, left, role, subtitle in cases:
                     page.evaluate("([qr, left]) => window.showTestTicket(qr, left)", [qr, left])
                     expect(page.locator("#scan-result")).to_be_visible(timeout=5000)
                     expect(page.locator("#result-title")).to_have_text(role)
+                    expect(page.locator("#result-subtitle")).to_have_text(subtitle)
                     latency = round(page.evaluate("window.resultShownAt - window.ticketShownAt"))
                     print(f"{engine} {'slow WASM' if slow_wasm else 'WASM'} x={left}: {latency} ms")
                     if slow_wasm:
