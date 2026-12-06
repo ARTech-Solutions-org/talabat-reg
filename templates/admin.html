@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}إدارة التسجيل | حكاية تقدير{% endblock %}
+{% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+{% endblock %}
+{% block content %}
+<main class="admin-screen" dir="rtl">
+  <header class="admin-header">
+    <h1>إدارة التسجيل</h1>
+    {% if rows is defined %}
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <button class="admin-secondary" type="submit">تسجيل الخروج</button>
+    </form>
+    {% endif %}
+  </header>
+  {% if rows is defined %}
+    <dl class="admin-totals">
+      <div><dt>سجّلوا</dt><dd>{{ rows|length }}</dd></div>
+      <div><dt>اتعمل لهم سكان</dt><dd>{{ checked_in }}</dd></div>
+      <div><dt>لسه ما دخلوش</dt><dd>{{ rows|length - checked_in }}</dd></div>
+    </dl>
+    <section class="admin-card" aria-labelledby="admin-list-title">
+      <div class="admin-list-header">
+        <h2 id="admin-list-title">المسجّلين</h2>
+        <a href="{{ url_for('admin.export') }}" class="admin-primary">تنزيل Excel</a>
+      </div>
+      {% if rows %}
+      <div class="admin-table-wrap">
+        <table class="admin-table" aria-labelledby="admin-list-title">
+          <thead><tr><th scope="col">الرقم التعريفي</th><th scope="col">الاسم المكتوب</th><th scope="col">الاسم في الكشف</th><th scope="col">الفئة</th><th scope="col">الحالة</th></tr></thead>
+          <tbody>
+            {% for identifier, entered_name, roster_name, role, checked_at in rows %}
+            <tr>
+              <td><bdi>{{ identifier }}</bdi></td><td><bdi>{{ entered_name }}</bdi></td>
+              <td><bdi>{{ roster_name }}</bdi></td><td><bdi>{{ role }}</bdi></td>
+              <td>{{ 'تم الدخول' if checked_at else 'بانتظار الاسكان' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="admin-empty">لسه مفيش تسجيلات مكتملة.</p>
+      {% endif %}
+    </section>
+  {% else %}
+    <form method="post" action="{{ url_for('admin.login') }}" class="admin-card admin-login">
+      <label for="admin-key">كود الإدارة</label>
+      <input id="admin-key" name="key" type="password" dir="ltr" autocomplete="current-password" required>
+      {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+      <button class="admin-primary" type="submit">دخول</button>
+    </form>
+  {% endif %}
+</main>
+{% endblock %}

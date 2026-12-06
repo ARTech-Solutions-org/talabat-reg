@@ -19,6 +19,7 @@ from threading import Lock
 import qrcode
 from flask import Flask, abort, jsonify, render_template, request, session
 from waitress import serve
+from admin_dashboard import register_admin
 from selfie_storage import MAX_SELFIE_BYTES, StorageUnavailable, clean_selfie, selfie_writer
 
 
@@ -229,6 +230,24 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         if not isinstance(data, dict):
             abort(400)
         return data
+
+    def registrations():
+        with connect(transactional=False) as db:
+            submitted = db.execute(f"""
+                SELECT employee_id, entered_name, checked_in_at FROM {tickets}
+                WHERE entered_name IS NOT NULL AND entered_name <> ''
+                ORDER BY employee_id
+            """).fetchall()
+        rows = []
+        for identifier, entered_name, checked_at in submitted:
+            person = roster.get(identifier)
+            name, role = person[:2] if person else ("", "")
+            display_role = {"مندوب توصيل": "RIDER", "RIDER PLUS": "TOP PERFORMANCE"}.get(role, role)
+            rows.append((identifier, entered_name, name, display_role, checked_at))
+        return rows
+
+    register_admin(app, os.environ.get("ADMIN_ACCESS_KEY", ""), registrations, allow_attempt,
+                   secure_cookie=secure_cookie)
 
     @app.get("/")
     def registration_page():
