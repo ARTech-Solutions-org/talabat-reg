@@ -1,5 +1,6 @@
 import hmac
 import io
+import secrets
 from functools import wraps
 
 from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
@@ -10,12 +11,13 @@ SESSION_SECONDS = 4 * 60 * 60
 COOKIE = "talabat_admin"
 
 
-def register_admin(app, access_key, registrations, allow_attempt, *, secure_cookie):
-    if len(access_key) < 16:
+def register_admin(app, access_key, registrations, allow_attempt, *, secure_cookie, signing_secret=None):
+    if not access_key:
         return
 
     admin = Blueprint("admin", __name__, url_prefix="/admin")
-    signer = URLSafeTimedSerializer(access_key, salt="talabat-admin-session")
+    signing_key = hmac.digest(signing_secret or secrets.token_bytes(32), access_key.encode(), "sha256")
+    signer = URLSafeTimedSerializer(signing_key, salt="talabat-admin-session")
 
     def signed_in():
         try:

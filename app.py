@@ -247,7 +247,7 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
         return rows
 
     register_admin(app, os.environ.get("ADMIN_ACCESS_KEY", ""), registrations, allow_attempt,
-                   secure_cookie=secure_cookie)
+                   secure_cookie=secure_cookie, signing_secret=database_url.encode() if database_url else None)
 
     @app.get("/")
     def registration_page():

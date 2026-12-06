@@ -13,7 +13,7 @@ from app import DEMO_KEY, ROOT, create_app
 
 class AdminDashboardTest(unittest.TestCase):
     def test_separate_admin_access_and_excel_export(self):
-        admin_key = "admin-test-key-only"
+        admin_key = "314159"
         with TemporaryDirectory() as folder, patch.dict("os.environ", {"ADMIN_ACCESS_KEY": admin_key}):
             database = Path(folder) / "event.sqlite3"
             app = create_app(ROOT / "demo-roster.csv", database, DEMO_KEY, demo=True, secure_cookie=False)
