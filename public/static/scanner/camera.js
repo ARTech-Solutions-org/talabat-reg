@@ -22,7 +22,6 @@ function createCameraReader(video, shouldRead, onCode, onError) {
     decoder ??= createQRDecoder();
     let frame = 0;
     let nextReadAt = 0;
-    let lastVideoTime = -1;
 
     function queue() {
       if (run !== cameraRun) return;
@@ -35,14 +34,12 @@ function createCameraReader(video, shouldRead, onCode, onError) {
       }
     }
 
-    async function read(now, metadata) {
+    async function read(now) {
       if (run !== cameraRun) return;
-      const videoTime = metadata?.mediaTime ?? video.currentTime;
-      if (processing || !shouldRead() || video.readyState < 2 || now < nextReadAt || lastVideoTime === videoTime) {
+      if (processing || !shouldRead() || video.readyState < 2 || now < nextReadAt) {
         queue();
         return;
       }
-      lastVideoTime = videoTime;
       nextReadAt = now + 31;
 
       const thorough = frame++ % 4 === 3;

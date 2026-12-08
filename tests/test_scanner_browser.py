@@ -24,6 +24,8 @@ window.BarcodeDetector = class {
   async detect() { return []; }
 };
 window.VideoFrame = undefined;
+window.stuckMediaTime = false;
+window.cameraDraws = 0;
 
 window.screenLocks = [];
 Object.defineProperty(navigator, 'wakeLock', { value: {
@@ -54,9 +56,9 @@ Object.defineProperties(HTMLVideoElement.prototype, {
   videoWidth: { get: () => 1280 },
   videoHeight: { get: () => 720 },
   readyState: { get: () => 4 },
-  requestVideoFrameCallback: { value: callback => setTimeout(() => {
+  requestVideoFrameCallback: { configurable: true, value: callback => setTimeout(() => {
     const now = performance.now();
-    callback(now, { mediaTime: now / 1000 });
+    callback(now, { mediaTime: window.stuckMediaTime ? 0 : now / 1000 });
   }, 33) },
   cancelVideoFrameCallback: { value: handle => clearTimeout(handle) },
   play: { value: async () => {} },
@@ -64,6 +66,7 @@ Object.defineProperties(HTMLVideoElement.prototype, {
 
 const drawImage = CanvasRenderingContext2D.prototype.drawImage;
 CanvasRenderingContext2D.prototype.drawImage = function (image, ...dimensions) {
+  if (image instanceof HTMLVideoElement) window.cameraDraws += 1;
   return drawImage.call(this, image instanceof HTMLVideoElement ? source : image, ...dimensions);
 };
 
@@ -91,7 +94,7 @@ class QuietRequests(WSGIRequestHandler):
 
 
 class ScannerBrowserTest(unittest.TestCase):
-    def check_browser(self, engine, *, slow_wasm=False):
+    def check_browser(self, engine, *, slow_wasm=False, stuck_media_time=False, no_frame_callback=False):
         with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
             app = create_app(ROOT / "demo-roster.csv", Path(temp) / "demo.sqlite3",
                              DEMO_KEY, demo=True, secure_cookie=False)
@@ -146,9 +149,15 @@ class ScannerBrowserTest(unittest.TestCase):
                 expect(page.locator(".scan-tools button:visible")).to_have_count(1)
                 expect(page.locator(".scan-card input")).to_have_count(0)
                 expect(page.get_by_text("CAMERA / SCAN AREA", exact=True)).to_have_count(0)
+                if stuck_media_time:
+                    page.evaluate("window.stuckMediaTime = true")
+                if no_frame_callback:
+                    page.evaluate("Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', { value: undefined })")
                 page.locator("#camera-toggle").click()
                 expect(page.locator("#camera-stop")).to_be_visible()
                 page.wait_for_function("screenLocks.length === 1 && screenLocks[0].type === 'screen'")
+                if stuck_media_time or no_frame_callback:
+                    page.wait_for_function("window.cameraDraws > 0")
                 if not slow_wasm:
                     page.evaluate("window.setTestVisibility(true)")
                     page.wait_for_function("screenLocks[0].released")
@@ -193,3 +202,9 @@ class ScannerBrowserTest(unittest.TestCase):
 
     def test_webkit_slow_wasm_uses_jsqr(self):
         self.check_browser("webkit", slow_wasm=True)
+
+    def test_webkit_stuck_media_time(self):
+        self.check_browser("webkit", stuck_media_time=True)
+
+    def test_webkit_animation_frame_with_static_time(self):
+        self.check_browser("webkit", no_frame_callback=True)
