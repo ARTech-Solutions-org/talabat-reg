@@ -37,7 +37,10 @@ class AdminDashboardTest(unittest.TestCase):
             self.assertEqual(dashboard.headers["Cache-Control"], "private, no-store")
             self.assertIn("تنزيل Excel", dashboard.get_data(as_text=True))
             self.assertIn("اسم مكتوب", dashboard.get_data(as_text=True))
-            self.assertNotIn("1004", dashboard.get_data(as_text=True))
+            self.assertIn("1004", dashboard.get_data(as_text=True))
+            self.assertIn("عمر خالد", dashboard.get_data(as_text=True))
+            self.assertIn("لم يسجل", dashboard.get_data(as_text=True))
+            self.assertIn("كشف الأسماء", dashboard.get_data(as_text=True))
             self.assertIn("<dd>2</dd>", dashboard.get_data(as_text=True))
 
             export = client.get("/admin/registrations.xlsx")

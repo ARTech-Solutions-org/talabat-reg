@@ -11,7 +11,7 @@ SESSION_SECONDS = 4 * 60 * 60
 COOKIE = "talabat_admin"
 
 
-def register_admin(app, access_key, registrations, allow_attempt, *, secure_cookie, signing_secret=None):
+def register_admin(app, access_key, registrations, roster_entries, allow_attempt, *, secure_cookie, signing_secret=None):
     if not access_key:
         return
 
@@ -45,7 +45,15 @@ def register_admin(app, access_key, registrations, allow_attempt, *, secure_cook
             return render_template("admin.html")
         rows = registrations()
         checked_in = sum(checked_at is not None for _, _, _, _, checked_at in rows)
-        return render_template("admin.html", rows=rows, checked_in=checked_in)
+        registration_status = {
+            identifier: "تم الدخول" if checked_at else "بانتظار الاسكان"
+            for identifier, _, _, _, checked_at in rows
+        }
+        roster_rows = [
+            (identifier, name, role, registration_status.get(identifier, "لم يسجل"))
+            for identifier, name, role in roster_entries
+        ]
+        return render_template("admin.html", rows=rows, checked_in=checked_in, roster_rows=roster_rows)
 
     @admin.post("")
     def login():

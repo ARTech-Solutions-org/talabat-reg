@@ -246,7 +246,11 @@ def create_app(roster_path, database_path, usher_key, *, demo=False, secure_cook
             rows.append((identifier, entered_name, name, display_role, checked_at))
         return rows
 
-    register_admin(app, os.environ.get("ADMIN_ACCESS_KEY", ""), registrations, allow_attempt,
+    roster_entries = sorted(
+        (identifier, person[0], {"مندوب توصيل": "RIDER", "RIDER PLUS": "TOP PERFORMANCE"}.get(person[1], person[1]))
+        for identifier, person in roster.items()
+    )
+    register_admin(app, os.environ.get("ADMIN_ACCESS_KEY", ""), registrations, roster_entries, allow_attempt,
                    secure_cookie=secure_cookie, signing_secret=database_url.encode() if database_url else None)
 
     @app.get("/")

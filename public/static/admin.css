@@ -33,6 +33,7 @@
   background: #fff9f1;
 }
 .admin-totals div:first-child { background: var(--lime); }
+.admin-card + .admin-card { margin-top: 16px; }
 .admin-totals dd { margin: 0; font-size: 2rem; font-weight: 800; }
 .admin-primary, .admin-secondary {
   display: inline-flex;
